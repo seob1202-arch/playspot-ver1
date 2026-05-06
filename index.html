@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg0:#08090a;--bg1:#111214;--bg2:#1a1c1f;--bg3:#232629;
+  --gold:#c9a84c;--gold2:#e8c97a;--gold-dim:rgba(201,168,76,0.15);
+  --quest:#e8523a;--quest-dim:rgba(232,82,58,0.15);
+  --local:#3dcb7f;--local-dim:rgba(61,203,127,0.15);
+  --txt1:#f0ede8;--txt2:#9a9690;--txt3:#5a5754;
+  --border:#2a2d31;--border2:#363a3f;
+  --r:14px;--rs:8px;
+}
+body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px 0}
+.phone{width:390px;height:820px;background:var(--bg0);border-radius:44px;overflow:hidden;position:relative;display:flex;flex-direction:column;outline:10px solid #0f1012;box-shadow:0 30px 80px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.05)}
+
+/* ── header ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;background:var(--bg0);border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:30}
+.hdr-left{width:32px;display:flex;align-items:center;justify-content:flex-start}
+.hdr-btn{background:none;border:none;color:var(--txt2);cursor:pointer;padding:4px;display:flex;align-items:center;transition:color .2s}
+.hdr-btn:active{color:var(--gold)}
+.hdr-title{font-family:'Playfair Display',serif;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--txt1);text-align:center;flex:1}
+.hdr-right{width:32px;display:flex;justify-content:flex-end}
+.timer-badge{background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold);font-family:'DM Mono',monospace;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;display:none;align-items:center;gap:4px}
+.timer-badge.show{display:flex}
+
+/* ── content ── */
+.content{flex:1;position:relative;overflow:hidden;background:var(--bg1)}
+.view{display:none;flex-direction:column;height:100%;overflow-y:auto;-ms-overflow-style:none;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.active{display:flex;animation:fadeUp .28s cubic-bezier(.2,.8,.4,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── tab bar ── */
+.tabbar{display:none;flex-shrink:0;background:var(--bg0);border-top:1px solid var(--border);padding:10px 6px 20px;z-index:30}
+.tabbar.show{display:flex;justify-content:space-around}
+.tab-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:6px 12px;border-radius:var(--rs);transition:all .2s;color:var(--txt3)}
+.tab-btn.active{color:var(--gold)}
+.tab-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tab-label{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+
+/* ── side menu ── */
+.side-menu{position:absolute;inset:0;background:var(--bg0);z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.4,1);display:flex;flex-direction:column;border-right:1px solid var(--border)}
+.side-menu.open{transform:translateX(0)}
+.menu-hdr{display:flex;justify-content:space-between;align-items:center;padding:20px;border-bottom:1px solid var(--border)}
+.menu-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1);letter-spacing:.1em}
+.menu-body{padding:24px 20px;flex:1}
+.menu-item{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--border);color:var(--txt2);font-size:13px;cursor:pointer;transition:color .2s}
+.menu-item:hover{color:var(--txt1)}
+.menu-item:first-child{color:var(--txt1);font-weight:500}
+
+/* ── alert modal ── */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:60;display:none;backdrop-filter:blur(4px)}
+.overlay.show{display:block;animation:fadeIn .2s ease both}
+.modal{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);width:80%;background:var(--bg2);border:1px solid var(--border2);border-radius:20px;padding:28px 24px;z-index:70;display:none;flex-direction:column;align-items:center;text-align:center;transition:transform .25s,opacity .25s}
+.modal.show{display:flex;animation:popIn .25s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes popIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-icon{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:22px}
+.modal-icon.err{background:var(--quest-dim);color:var(--quest)}
+.modal-icon.ok{background:var(--local-dim);color:var(--local)}
+.modal h3{font-size:17px;font-weight:600;color:var(--txt1);margin-bottom:8px}
+.modal p{font-size:13px;color:var(--txt2);line-height:1.6;margin-bottom:24px}
+.modal-btn{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:14px;border-radius:var(--r);cursor:pointer;transition:background .2s}
+.modal-btn:active{background:#2e3238}
+
+/* ── home ── */
+#view-home{padding:24px 20px;gap:0}
+.home-eyebrow{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--txt3);border-left:2px solid var(--txt3);padding-left:10px;margin-bottom:12px}
+.home-title{font-family:'Playfair Display',serif;font-size:32px;color:var(--txt1);line-height:1.2;margin-bottom:28px}
+.tour-card{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid var(--border);margin-bottom:14px;transition:border-color .2s,transform .15s}
+.tour-card:active{transform:scale(.98)}
+.tour-card.featured{height:200px}
+.tour-card.locked{height:130px;opacity:.4;cursor:not-allowed;pointer-events:none}
+.tour-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .3s}
+.tour-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.3) 60%,transparent 100%)}
+.tour-info{position:absolute;bottom:0;left:0;right:0;padding:18px}
+.tour-badge{display:inline-block;background:var(--gold);color:#000;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:8px}
+.tour-name{font-family:'Playfair Display',serif;font-size:20px;color:#fff;line-height:1.2;margin-bottom:4px}
+.tour-sub{font-size:11px;color:rgba(255,255,255,.6)}
+.tour-locked-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.coming-pill{font-size:9px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--txt3);color:var(--txt3);padding:4px 10px;border-radius:20px}
+
+/* ── tour list ── */
+#view-tour{padding:24px 20px;gap:0}
+.list-eyebrow{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);border-left:2px solid var(--gold);padding-left:10px;margin-bottom:12px}
+.list-title{font-family:'Playfair Display',serif;font-size:28px;color:var(--txt1);line-height:1.2;margin-bottom:8px}
+.list-desc{font-size:12px;color:var(--txt2);line-height:1.65;margin-bottom:24px}
+.spot-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;cursor:pointer;transition:border-color .2s,background .15s;display:flex;justify-content:space-between;align-items:flex-start}
+.spot-card:active{background:var(--bg3)}
+.spot-card.quest-card{border-color:rgba(232,82,58,.4)}
+.spot-card.local-card{border-color:rgba(61,203,127,.4)}
+.spot-left{flex:1}
+.spot-badge{display:inline-flex;align-items:center;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:8px}
+.spot-badge.audio{background:rgba(255,255,255,.1);color:#fff}
+.spot-badge.quest{background:var(--quest-dim);color:var(--quest)}
+.spot-badge.local{background:var(--local-dim);color:var(--local)}
+.spot-title{font-family:'Playfair Display',serif;font-size:17px;color:var(--txt1);margin-bottom:4px}
+.spot-sub{font-size:11px;color:var(--txt2)}
+.spot-pts{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--txt2);margin-top:2px}
+.spot-arrow{color:var(--txt3);margin-top:4px;flex-shrink:0}
+
+/* ── map ── */
+#view-map{position:relative;overflow:hidden}
+.map-bg{position:absolute;inset:0;background:var(--bg1)}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.5}
+.map-label{position:absolute;font-size:9px;font-weight:600;letter-spacing:.08em;color:var(--txt3);text-transform:uppercase}
+.map-road{position:absolute;background:var(--bg3);border-radius:2px}
+.user-dot{position:absolute;width:16px;height:16px;background:#4fa3ff;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 6px rgba(79,163,255,.2)}
+.map-marker{position:absolute;transform:translate(-50%,-50%);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:10;transition:transform .2s}
+.map-marker:active{transform:translate(-50%,-50%) scale(1.15)}
+.marker-pin{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid rgba(255,255,255,.3);transition:box-shadow .3s}
+.marker-pin.audio-pin{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.2)}
+.marker-pin.quest-pin{background:var(--quest);color:#fff;border-color:rgba(255,255,255,.4)}
+.marker-pin.local-pin{background:var(--local);color:#000;border-color:rgba(255,255,255,.4)}
+.marker-label{font-size:9px;font-weight:600;color:var(--txt1);background:rgba(0,0,0,.7);padding:2px 6px;border-radius:4px;white-space:nowrap;backdrop-filter:blur(4px)}
+@keyframes pulse-q{0%{box-shadow:0 0 0 0 rgba(232,82,58,.7)}70%{box-shadow:0 0 0 14px rgba(232,82,58,0)}100%{box-shadow:0 0 0 0 rgba(232,82,58,0)}}
+@keyframes pulse-l{0%{box-shadow:0 0 0 0 rgba(61,203,127,.7)}70%{box-shadow:0 0 0 14px rgba(61,203,127,0)}100%{box-shadow:0 0 0 0 rgba(61,203,127,0)}}
+.pulse-q{animation:pulse-q 1.8s infinite}
+.pulse-l{animation:pulse-l 1.8s infinite}
+.map-guide{position:absolute;top:12px;left:12px;right:12px;z-index:20;background:rgba(26,28,31,.95);border:1px solid var(--gold);border-radius:var(--r);padding:12px 14px;display:none;animation:slideDown .3s cubic-bezier(.2,.8,.4,1) both}
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+.map-guide.show{display:flex;align-items:center;gap:10px}
+.guide-icon{width:32px;height:32px;background:var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:14px;flex-shrink:0}
+.guide-text{font-size:11px;color:var(--txt1);line-height:1.5}
+.guide-text strong{color:var(--gold)}
+.map-ar-btn{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--txt1);color:#000;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:14px 24px;border-radius:30px;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;z-index:20;transition:transform .15s,background .2s;white-space:nowrap}
+.map-ar-btn:active{transform:translateX(-50%) scale(.97)}
+
+/* ── ar scan ── */
+#view-ar-scan{align-items:center;justify-content:center;position:relative;background:var(--bg0)}
+.ar-bg{position:absolute;inset:0;background:url('https://picsum.photos/id/1076/400/800') center/cover no-repeat;opacity:.3;filter:blur(3px)}
+.ar-center{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:10;gap:28px;padding:24px}
+.radar-wrap{position:relative;width:200px;height:200px}
+.radar-ring{position:absolute;border-radius:50%;border:1px solid rgba(201,168,76,.3)}
+.radar-ring:nth-child(1){inset:0}
+.radar-ring:nth-child(2){inset:25px}
+.radar-ring:nth-child(3){inset:50px}
+.radar-cross{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.radar-cross::before,.radar-cross::after{content:'';position:absolute;background:rgba(201,168,76,.25)}
+.radar-cross::before{width:100%;height:1px}
+.radar-cross::after{width:1px;height:100%}
+.radar-sweep{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.radar-sweep::before{content:'';position:absolute;top:50%;left:50%;width:50%;height:50%;background:conic-gradient(from 0deg,transparent 0%,rgba(201,168,76,.4) 90%,transparent 100%);transform-origin:0 0;animation:sweep 1.6s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.radar-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.ar-status{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);letter-spacing:.08em;text-align:center}
+.ar-panel{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to bottom,transparent,var(--bg0) 30%);padding:20px;z-index:20;display:none;animation:slideUpPanel .4s cubic-bezier(.2,.8,.4,1) both}
+.ar-panel.show{display:block}
+@keyframes slideUpPanel{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+.ar-card{background:rgba(26,28,31,.97);border:1px solid var(--border2);border-radius:20px;padding:20px;backdrop-filter:blur(12px)}
+.ar-card-hdr{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ar-card-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ar-card-type{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+.ar-card-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1)}
+.ar-card-desc{font-size:12px;color:var(--txt2);line-height:1.6;margin-bottom:16px}
+.ar-cta{width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;padding:15px;border-radius:var(--r);border:none;cursor:pointer;transition:opacity .2s}
+.ar-cta:active{opacity:.8}
+
+/* ── quest ── */
+#view-quest{padding:24px 20px;position:relative}
+.quest-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.2;filter:blur(6px);pointer-events:none}
+.quest-content{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
+.quest-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.quest-status-badge{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:20px;border:1px solid}
+.quest-pts-badge{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;color:var(--txt1)}
+.quest-body{flex:1;display:flex;align-items:center;justify-content:center}
+.quest-card{background:rgba(8,9,10,.85);border:1px solid var(--border2);border-radius:20px;padding:24px;width:100%;backdrop-filter:blur(10px)}
+.quest-q{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1);line-height:1.5;margin-bottom:24px}
+.quiz-opts{display:flex;flex-direction:column;gap:10px}
+.quiz-opt{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:15px 16px;color:var(--txt1);font-size:14px;text-align:left;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s}
+.quiz-opt:active{background:var(--bg3)}
+.quiz-opt.correct{background:var(--local-dim);border-color:var(--local);color:var(--local)}
+.quiz-opt.wrong{background:var(--quest-dim);border-color:var(--quest);color:var(--quest);animation:shake .25s ease both}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.tap-ring{position:relative;width:150px;height:150px;margin:0 auto 20px;border-radius:50%;border:2px dashed var(--border2)}
+.tap-btn{position:absolute;inset:8px;border-radius:50%;border:2px solid var(--quest);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;transition:background .1s}
+.tap-btn:active{background:var(--quest-dim)}
+.tap-bar-wrap{background:var(--bg3);height:4px;border-radius:2px;overflow:hidden;margin-top:8px}
+.tap-bar{height:100%;background:var(--quest);border-radius:2px;transition:width .1s;width:0%}
+.scan-frame{border:1.5px dashed var(--local);border-radius:var(--r);height:160px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:16px}
+.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:var(--local);box-shadow:0 0 10px var(--local);display:none;animation:scanMove 1.2s linear infinite}
+@keyframes scanMove{0%{top:0}100%{top:100%}}
+.scan-hint{font-size:12px;color:var(--txt3)}
+.scan-cta{width:100%;background:var(--local);color:#000;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;padding:14px;border-radius:var(--r);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s}
+.scan-cta:active{opacity:.8}
+.success-card{text-align:center;padding:8px 0}
+.success-icon{font-size:52px;margin-bottom:12px;animation:bounceIn .5s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes bounceIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+.success-label{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.success-pts{font-family:'DM Mono',monospace;font-size:28px;font-weight:500;color:var(--txt1);margin-bottom:16px}
+.local-reward-pill{background:var(--local-dim);border:1px solid var(--local);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--local);margin-bottom:20px;text-align:left}
+.success-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.s-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;padding:13px;border-radius:var(--rs);cursor:pointer;text-transform:uppercase;letter-spacing:.06em;transition:background .2s}
+.s-btn:active{background:var(--bg2)}
+.s-btn.gold{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+
+/* ── player ── */
+#view-player{overflow:hidden}
+.player-hero{position:relative;height:280px;flex-shrink:0}
+.player-hero img{width:100%;height:100%;object-fit:cover;opacity:.75}
+.player-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,var(--bg1) 0%,rgba(8,9,10,.5) 60%,transparent 100%)}
+.player-hero-info{position:absolute;bottom:0;left:0;right:0;padding:20px 22px}
+.player-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.15);color:#fff;padding:3px 8px;border-radius:4px;margin-bottom:10px;backdrop-filter:blur(4px)}
+.player-title{font-family:'Playfair Display',serif;font-size:26px;color:#fff;line-height:1.2}
+.player-controls{background:var(--bg2);border-bottom:1px solid var(--border);padding:20px 22px;flex-shrink:0}
+.player-progress{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.prog-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--txt2);min-width:36px}
+.prog-track{flex:1;height:3px;background:var(--bg3);border-radius:2px;position:relative;cursor:pointer}
+.prog-fill{height:100%;background:var(--gold);border-radius:2px;width:0%;transition:width .8s linear}
+.prog-dot{width:12px;height:12px;background:var(--gold);border-radius:50%;position:absolute;top:50%;transform:translateY(-50%) translateX(-50%);transition:left .8s linear;cursor:grab}
+.player-btns{display:flex;align-items:center;justify-content:center;gap:32px}
+.p-btn{background:none;border:none;color:var(--txt2);cursor:pointer;display:flex;align-items:center;transition:color .2s}
+.p-btn:hover{color:var(--txt1)}
+.p-play{width:60px;height:60px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#000;cursor:pointer;border:none;transition:transform .15s,box-shadow .2s;box-shadow:0 0 0 0 rgba(201,168,76,.4)}
+.p-play:active{transform:scale(.95)}
+.p-play.playing{animation:playPulse 2s infinite}
+@keyframes playPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.4)}50%{box-shadow:0 0 0 12px rgba(201,168,76,0)}}
+.player-body{padding:20px 22px;flex:1;overflow-y:auto}
+.transcript{font-size:13px;color:var(--txt2);line-height:1.8;font-weight:300;text-align:justify}
+
+/* ── leaderboard ── */
+#view-leaderboard{padding:24px 20px;gap:0}
+.lb-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--txt1);text-align:center;margin-bottom:6px}
+.lb-sub{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--txt3);text-align:center;margin-bottom:20px}
+.my-score-card{background:var(--gold);border-radius:var(--r);padding:18px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.my-score-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(0,0,0,.5);margin-bottom:4px}
+.my-score-val{font-family:'DM Mono',monospace;font-size:26px;font-weight:500;color:#000}
+.lb-list{display:flex;flex-direction:column;gap:8px;padding-bottom:20px}
+.lb-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);padding:13px 16px;display:flex;align-items:center;gap:14px;transition:border-color .2s}
+.lb-row.me{background:var(--bg3);border-color:var(--border2);border-left:3px solid var(--gold)}
+.lb-medal{width:24px;text-align:center;font-size:14px;flex-shrink:0}
+.lb-name{flex:1;font-size:14px;font-weight:500;color:var(--txt2)}
+.lb-row.me .lb-name{color:var(--txt1)}
+.lb-score{font-family:'DM Mono',monospace;font-size:13px;color:var(--txt2)}
+.lb-row.gold-rank .lb-score{color:var(--gold)}
+
+/* ── rewards ── */
+#view-rewards{padding:24px 20px;gap:0}
+.rw-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--txt1);text-align:center;margin-bottom:6px}
+.rw-sub{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--txt3);text-align:center;margin-bottom:20px}
+.wallet-empty{border:1.5px dashed var(--border);border-radius:20px;padding:32px;text-align:center;margin-top:16px}
+.wallet-empty-icon{font-size:36px;opacity:.4;margin-bottom:12px}
+.wallet-empty-title{font-size:14px;font-weight:600;color:var(--txt2);margin-bottom:6px}
+.wallet-empty-desc{font-size:12px;color:var(--txt3);line-height:1.6}
+.coupon-card{border-radius:var(--r);border:1px solid;padding:18px;margin-bottom:12px;position:relative;overflow:hidden;animation:fadeUp .3s ease both}
+.coupon-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px}
+.coupon-card.local-coupon{border-color:rgba(61,203,127,.4);background:var(--local-dim)}
+.coupon-card.local-coupon::before{background:var(--local)}
+.coupon-card.gold-coupon{border-color:rgba(201,168,76,.4);background:var(--gold-dim)}
+.coupon-card.gold-coupon::before{background:var(--gold)}
+.coupon-tag{position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px}
+.coupon-card.local-coupon .coupon-tag{background:var(--local-dim);color:var(--local)}
+.coupon-card.gold-coupon .coupon-tag{background:var(--gold-dim);color:var(--gold)}
+.coupon-from{font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.coupon-card.local-coupon .coupon-from{color:var(--local)}
+.coupon-card.gold-coupon .coupon-from{color:var(--gold)}
+.coupon-name{font-size:16px;font-weight:600;color:var(--txt1);margin-bottom:14px;padding-right:60px}
+.coupon-btn{background:rgba(0,0,0,.3);border:none;color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;padding:10px 16px;border-radius:var(--rs);cursor:pointer;text-transform:uppercase;letter-spacing:.06em;transition:background .2s}
+.coupon-btn:active{background:rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- overlay + modal -->
+  <div class="overlay" id="overlay" onclick="closeModal()"></div>
+  <div class="modal" id="modal">
+    <div class="modal-icon" id="modal-icon">⚠</div>
+    <h3 id="modal-title">오답입니다</h3>
+    <p id="modal-msg">주변 건축물을 다시 관찰해보세요!</p>
+    <button class="modal-btn" onclick="closeModal()">다시 시도하기</button>
+  </div>
+
+  <!-- header -->
+  <div class="hdr">
+    <div class="hdr-left">
+      <button class="hdr-btn" id="hdr-left-btn" onclick="hdrLeft()">
+        <svg id="icon-menu" width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg id="icon-back" width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <div class="hdr-title" id="hdr-title">All Tours</div>
+    <div class="hdr-right">
+      <div class="timer-badge" id="timer-badge">
+        <svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l4 2"/></svg>
+        <span id="timer-text">45:00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- content -->
+  <div class="content">
+
+    <!-- home -->
+    <div class="view active" id="view-home" style="padding:24px 20px">
+      <div class="home-eyebrow">Independent Tours</div>
+      <h2 class="home-title">Explore<br>Our Tours</h2>
+      <div class="tour-card featured" onclick="selectTour()">
+        <img class="tour-img" src="https://picsum.photos/id/1018/800/600" alt="">
+        <div class="tour-overlay"></div>
+        <div class="tour-info">
+          <div class="tour-badge">Best Gamified</div>
+          <div class="tour-name">Cotswolds Hidden Quest</div>
+          <div class="tour-sub">5 Spots · AR Mission & Local Rewards</div>
+        </div>
+      </div>
+      <div class="tour-card locked">
+        <img class="tour-img" src="https://picsum.photos/id/1032/800/600" alt="" style="filter:grayscale(1)">
+        <div class="tour-overlay"></div>
+        <div class="tour-locked-inner">
+          <div class="tour-name" style="font-size:16px">London Royal Walk</div>
+          <div class="coming-pill">Coming Soon</div>
+        </div>
+      </div>
+      <div class="tour-card locked">
+        <img class="tour-img" src="https://picsum.photos/id/1040/800/600" alt="" style="filter:grayscale(1)">
+        <div class="tour-overlay"></div>
+        <div class="tour-locked-inner">
+          <div class="tour-name" style="font-size:16px">Edinburgh Mystery Tour</div>
+          <div class="coming-pill">Coming Soon</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- tour list -->
+    <div class="view" id="view-tour" style="padding:24px 20px">
+      <div class="list-eyebrow">Gamified Audio Tour</div>
+      <h2 class="list-title">Cotswolds<br>Hidden Quest</h2>
+      <p class="list-desc">가이드의 오디오 해설을 들으며 숨겨진 스폿을 탐색하세요.<br>돌발 퀘스트와 로컬 미션을 완료하면 특별 리워드가 지급됩니다.</p>
+      <div id="spot-list"></div>
+    </div>
+
+    <!-- map -->
+    <div class="view" id="view-map">
+      <div class="map-bg"></div>
+      <div class="map-grid"></div>
+      <!-- roads -->
+      <div class="map-road" style="top:45%;left:0;right:0;height:8px;transform:translateY(-50%);opacity:.6"></div>
+      <div class="map-road" style="top:0;bottom:0;left:38%;width:6px;opacity:.4"></div>
+      <div class="map-road" style="top:0;bottom:0;left:65%;width:4px;opacity:.3"></div>
+      <div class="map-road" style="top:28%;left:0;right:0;height:4px;opacity:.3"></div>
+      <div class="map-road" style="top:70%;left:0;right:0;height:4px;opacity:.3"></div>
+      <!-- labels -->
+      <div class="map-label" style="top:18%;left:12%">Arlington Row</div>
+      <div class="map-label" style="top:33%;left:55%">Rack Isle</div>
+      <div class="map-label" style="top:66%;left:48%">Tea Room</div>
+      <!-- user -->
+      <div class="user-dot" style="top:48%;left:42%;transform:translate(-50%,-50%)">
+        <div style="position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(79,163,255,.3);animation:fadeIn 2s infinite alternate"></div>
+      </div>
+      <div id="map-markers"></div>
+      <!-- guide toast -->
+      <div class="map-guide" id="map-guide">
+        <div class="guide-icon">🧭</div>
+        <div class="guide-text" id="guide-text">AR 탐색 모드로 이동하세요</div>
+      </div>
+      <button class="map-ar-btn" onclick="goToScan()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        주변 AR 실시간 탐색하기
+      </button>
+    </div>
+
+    <!-- ar scan -->
+    <div class="view" id="view-ar-scan">
+      <div class="ar-bg"></div>
+      <div class="ar-center" id="ar-center">
+        <div class="radar-wrap">
+          <div class="radar-ring"></div>
+          <div class="radar-ring"></div>
+          <div class="radar-ring"></div>
+          <div class="radar-cross"></div>
+          <div class="radar-sweep"></div>
+          <div class="radar-center"></div>
+        </div>
+        <div class="ar-status" id="ar-status">GPS 기반 주변 환경 탐색 중...</div>
+      </div>
+      <div class="ar-panel" id="ar-panel">
+        <div class="ar-card">
+          <div class="ar-card-hdr">
+            <div class="ar-card-icon" id="ar-icon">🎯</div>
+            <div>
+              <div class="ar-card-type" id="ar-type">Quest Detected</div>
+              <div class="ar-card-title" id="ar-card-title">스폿 발견!</div>
+            </div>
+          </div>
+          <div class="ar-card-desc" id="ar-desc">미션을 수행하고 점수를 획득하세요.</div>
+          <button class="ar-cta" id="ar-cta" onclick="startQuest()">미션 시작하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- quest -->
+    <div class="view" id="view-quest" style="padding:24px 20px">
+      <div class="quest-bg" id="quest-bg"></div>
+      <div class="quest-content">
+        <div class="quest-hdr">
+          <div class="quest-status-badge" id="q-badge">Live Mission</div>
+          <div class="quest-pts-badge" id="q-pts">+150 PTS</div>
+        </div>
+        <div class="quest-body">
+          <div id="quest-inner" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- audio player -->
+    <div class="view" id="view-player">
+      <div class="player-hero">
+        <img id="p-img" src="" alt="">
+        <div class="player-hero-overlay"></div>
+        <div class="player-hero-info">
+          <div class="player-tag" id="p-tag">Audio</div>
+          <div class="player-title" id="p-title">Title</div>
+        </div>
+      </div>
+      <div class="player-controls">
+        <div class="player-progress">
+          <span class="prog-time" id="p-curr">00:00</span>
+          <div class="prog-track" id="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+            <div class="prog-dot" id="prog-dot" style="left:0%"></div>
+          </div>
+          <span class="prog-time" style="text-align:right" id="p-total">02:15</span>
+        </div>
+        <div class="player-btns">
+          <button class="p-btn">
+            <svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20"><path d="M8.445 14.832A1 1 0 0010 14v-2.798l5.445 3.63A1 1 0 0017 14V6a1 1 0 00-1.555-.832L10 8.798V6a1 1 0 00-1.555-.832l-6 4a1 1 0 000 1.664l6 4z"/></svg>
+          </button>
+          <button class="p-play" id="p-play-btn" onclick="togglePlay()">
+            <svg id="p-play-icon" width="28" height="28" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+            <svg id="p-pause-icon" width="28" height="28" fill="currentColor" viewBox="0 0 20 20" style="display:none"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+          </button>
+          <button class="p-btn">
+            <svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20"><path d="M11.555 14.832A1 1 0 0010 14v-2.798L4.555 14.832A1 1 0 013 14V6a1 1 0 011.555-.832L10 8.798V6a1 1 0 011.555-.832l6 4a1 1 0 010 1.664l-6 4z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="player-body">
+        <p class="transcript" id="p-transcript"></p>
+      </div>
+    </div>
+
+    <!-- leaderboard -->
+    <div class="view" id="view-leaderboard" style="padding:24px 20px">
+      <div class="lb-title">Live Ranking</div>
+      <div class="lb-sub">Top scorer gets the ultimate reward</div>
+      <div class="my-score-card">
+        <div><div class="my-score-label">My Score</div><div class="my-score-val" id="my-score">0 PTS</div></div>
+        <div style="text-align:right"><div class="my-score-label">Rank</div><div class="my-score-val" id="my-rank">—</div></div>
+      </div>
+      <div class="lb-list" id="lb-list"></div>
+    </div>
+
+    <!-- rewards -->
+    <div class="view" id="view-rewards" style="padding:24px 20px">
+      <div class="rw-title">My Wallet</div>
+      <div class="rw-sub">Earned Coupons</div>
+      <div class="wallet-empty" id="wallet-empty">
+        <div class="wallet-empty-icon">🎟</div>
+        <div class="wallet-empty-title">아직 획득한 리워드가 없습니다</div>
+        <div class="wallet-empty-desc">AR 탐색으로 로컬 제휴 스폿을 찾거나<br>타임어택 1위를 달성해보세요</div>
+      </div>
+      <div id="wallet-list"></div>
+    </div>
+
+    <!-- side menu -->
+    <div class="side-menu" id="side-menu">
+      <div class="menu-hdr">
+        <div class="menu-title">Menu</div>
+        <button class="hdr-btn" onclick="toggleMenu()">
+          <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="menu-body">
+        <div class="menu-item" onclick="toggleMenu();showView('home')">
+          모든 투어 코스 보기
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </div>
+        <div class="menu-item" onclick="toggleMenu()">오프라인 데이터 저장</div>
+        <div class="menu-item" onclick="toggleMenu()">다국어 설정 (EN / KO)</div>
+        <div class="menu-item" onclick="toggleMenu()">여행사 문의하기</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- tab bar -->
+  <div class="tabbar" id="tabbar">
+    <button class="tab-btn" id="tab-tour" onclick="switchTab('tour')">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+      <span class="tab-label">리스트</span>
+    </button>
+    <button class="tab-btn" id="tab-map" onclick="switchTab('map')">
+      <svg viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      <span class="tab-label">지도/AR</span>
+    </button>
+    <button class="tab-btn" id="tab-leaderboard" onclick="switchTab('leaderboard');updateLB()">
+      <svg viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+      <span class="tab-label">랭킹</span>
+    </button>
+    <button class="tab-btn" id="tab-rewards" onclick="switchTab('rewards')">
+      <svg viewBox="0 0 24 24"><path d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+      <span class="tab-label">지갑</span>
+    </button>
+  </div>
+
+</div>
+
+<script>
+const spots=[
+  {id:1,type:'Audio',title:'Arlington Row',sub:'14세기의 양모 상점들',img:'https://picsum.photos/id/1015/800/600',transcript:'안녕하세요, 여행자님. 현재 보시는 이곳은 영국에서 가장 아름다운 오두막으로 불리는 알링턴 로우입니다. 1380년경 수도원의 양모 창고로 처음 지어졌으며, 17세기에는 직조공들의 숙소로 사용되었습니다. 지금 보이는 허니컬러의 석조 오두막들은 코츠월드 라임스톤으로 지어져, 오후 햇살에 황금빛으로 빛납니다.',mapX:25,mapY:22},
+  {id:2,type:'Audio',title:'Rack Isle',sub:'마을 중심의 생태 보호 구역',img:'https://picsum.photos/id/1038/800/600',transcript:'랙 아일입니다. 과거에는 양모를 세척하고 말리던 장소였지만, 지금은 아름다운 수생 생물들이 서식하는 생태 보호 구역입니다. 이 작은 섬을 감싸는 콜른 강(River Coln)의 물빛은 유난히 맑아, 철마다 다른 야생화가 피어납니다.',mapX:68,mapY:38},
+  {id:3,type:'Quest_Quiz',title:'건축 양식의 비밀',sub:'현장 관찰 퀴즈',pts:100,mapX:38,mapY:55,q:'방금 지나온 건물 문 위쪽에 새겨진 연도는?',opts:['A. 1380년','B. 1645년','C. 1820년'],ans:1,bg:'https://picsum.photos/id/1044/800/600'},
+  {id:4,type:'Quest_Action',title:'오래된 문양 복원하기',sub:'연타 액션 미션',pts:150,mapX:62,mapY:70,q:'석조 문양에 이끼가 끼어 있습니다. 버튼을 빠르게 15번 연타하여 이끼를 제거하세요!',bg:'https://picsum.photos/id/1060/800/600'},
+  {id:5,type:'Quest_Local',title:'Arlington Tea Room',sub:'로컬 제휴 이벤트',pts:200,mapX:28,mapY:80,q:'로컬 제휴 스폿입니다! 찻집 간판을 스캔하면 무료 쿠폰이 발급됩니다.',bg:'https://picsum.photos/id/1068/800/600'}
+];
+
+let myScore=0,timeLeft=45*60,currentSpot=null,tapCnt=0,scanTimer=null,audioInt=null,isPlaying=false,audioProgress=0;
+let viewStack=['home'];
+const lbOthers=[{name:'John D.',score:450},{name:'Emma W.',score:320},{name:'Carlos M.',score:200}];
+const titles={home:'All Tours',tour:'Tour List',map:'Map & AR','ar-scan':'AR Explore',quest:'Live Mission',player:'Audio Guide',leaderboard:'Leaderboard',rewards:'My Wallet'};
+
+function init(){
+  buildSpotList();
+  buildMapMarkers();
+  updateLB();
+  startTimer();
+}
+
+function buildSpotList(){
+  const c=document.getElementById('spot-list');
+  spots.forEach(s=>{
+    const isQ=s.type.includes('Quest'),isL=s.type==='Quest_Local';
+    const cls=isL?'local-card':isQ?'quest-card':'';
+    const badge=isL?'<span class="spot-badge local">Local Event</span>':isQ?'<span class="spot-badge quest">AR Quest</span>':'<span class="spot-badge audio">Audio</span>';
+    const pts=isQ?`<div class="spot-pts">+${s.pts} PTS</div>`:'';
+    const click=isQ?`guideToQuest(${s.id})`:`openAudio(${s.id})`;
+    c.innerHTML+=`<div class="spot-card ${cls}" onclick="${click}">
+      <div class="spot-left">${badge}<div class="spot-title">${s.title}</div><div class="spot-sub">${s.sub}</div>${pts}</div>
+      <div class="spot-arrow"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></div>
+    </div>`;
+  });
+}
+
+function buildMapMarkers(){
+  const c=document.getElementById('map-markers');
+  spots.forEach(s=>{
+    const isQ=s.type.includes('Quest'),isL=s.type==='Quest_Local';
+    const cls=isL?'local-pin pulse-l':isQ?'quest-pin pulse-q':'audio-pin';
+    const lbl=isL?'☕':isQ?'Q':s.id;
+    const click=isQ?`startARScan(${s.id})`:`openAudio(${s.id})`;
+    c.innerHTML+=`<div class="map-marker" style="left:${s.mapX}%;top:${s.mapY}%" onclick="${click}">
+      <div class="marker-pin ${cls}">${lbl}</div>
+      <div class="marker-label">${s.title}</div>
+    </div>`;
+  });
+}
+
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.getElementById('hdr-title').textContent=titles[id]||id;
+  const root=['home','tour','map','leaderboard','rewards'];
+  document.getElementById('icon-menu').style.display=root.includes(id)?'':'none';
+  document.getElementById('icon-back').style.display=root.includes(id)?'none':'';
+  const tb=document.getElementById('tabbar');
+  tb.className=id==='home'?'tabbar':'tabbar show';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const tab=document.getElementById('tab-'+id);
+  if(tab) tab.classList.add('active');
+}
+
+function switchTab(id){
+  viewStack=['home',id];
+  showView(id);
+  if(id!=='home') document.getElementById('timer-badge').classList.add('show');
+}
+
+function selectTour(){
+  viewStack=['home','tour'];
+  showView('tour');
+  document.getElementById('timer-badge').classList.add('show');
+}
+
+function hdrLeft(){
+  if(document.getElementById('icon-back').style.display==='none'){toggleMenu();}
+  else{goBack();}
+}
+
+function goBack(){
+  if(viewStack.length>1) viewStack.pop();
+  showView(viewStack[viewStack.length-1]);
+}
+
+function toggleMenu(){document.getElementById('side-menu').classList.toggle('open')}
+
+function guideToQuest(id){
+  currentSpot=spots.find(s=>s.id===id);
+  switchTab('map');
+  const g=document.getElementById('map-guide');
+  const gt=document.getElementById('guide-text');
+  gt.innerHTML=`<strong>'${currentSpot.title}'</strong> 위치로 이동 후 AR 탐색을 실행하세요`;
+  g.classList.add('show');
+  setTimeout(()=>g.classList.remove('show'),3500);
+}
+
+function goToScan(){
+  if(!currentSpot) currentSpot=spots[4];
+  viewStack.push('ar-scan');
+  showView('ar-scan');
+  runScan();
+}
+
+function startARScan(id){
+  currentSpot=spots.find(s=>s.id===id);
+  viewStack.push('ar-scan');
+  showView('ar-scan');
+  runScan();
+}
+
+function runScan(){
+  const panel=document.getElementById('ar-panel');
+  const center=document.getElementById('ar-center');
+  const status=document.getElementById('ar-status');
+  panel.classList.remove('show');
+  center.style.display='flex';
+  const s=currentSpot;
+  const isL=s.type==='Quest_Local';
+  status.style.color=isL?'var(--local)':'var(--quest)';
+  status.textContent='GPS 기반 주변 환경 탐색 중...';
+  setTimeout(()=>{status.textContent='신호 포착됨 — 분석 중...';},1000);
+  setTimeout(()=>{
+    center.style.display='none';
+    document.getElementById('ar-icon').textContent=isL?'☕':'🎯';
+    document.getElementById('ar-icon').style.background=isL?'var(--local-dim)':'var(--quest-dim)';
+    document.getElementById('ar-type').textContent=isL?'Local Partner Found':'Quest Target Detected';
+    document.getElementById('ar-type').style.color=isL?'var(--local)':'var(--quest)';
+    document.getElementById('ar-card-title').textContent=s.title+' 도착!';
+    document.getElementById('ar-desc').textContent=isL?'여행사 제휴 히든 스폿입니다. 간판을 스캔하면 무료 쿠폰이 발급됩니다.':'가이드가 숨겨둔 퀘스트 스폿입니다. 미션을 수행하고 점수를 획득하세요.';
+    const cta=document.getElementById('ar-cta');
+    cta.style.background=isL?'var(--local)':'var(--quest)';
+    cta.style.color=isL?'#000':'#fff';
+    panel.classList.add('show');
+  },2500);
+}
+
+function startQuest(){
+  const s=currentSpot;
+  viewStack.push('quest');
+  showView('quest');
+  loadQuest(s);
+}
+
+function loadQuest(s){
+  document.getElementById('quest-bg').style.backgroundImage=`url(${s.bg})`;
+  const isL=s.type==='Quest_Local';
+  const col=isL?'var(--local)':'var(--quest)';
+  const colDim=isL?'var(--local-dim)':'var(--quest-dim)';
+  const badge=document.getElementById('q-badge');
+  badge.textContent=isL?'Local Event':'Live Mission';
+  badge.style.background=colDim;
+  badge.style.borderColor=col;
+  badge.style.color=col;
+  document.getElementById('q-pts').textContent=`+${s.pts} PTS`;
+  const inner=document.getElementById('quest-inner');
+
+  if(s.type==='Quest_Quiz'){
+    inner.innerHTML=`<div class="quest-card">
+      <div class="quest-q">${s.q}</div>
+      <div class="quiz-opts">${s.opts.map((o,i)=>`<button class="quiz-opt" onclick="checkQuiz(${i},${s.ans},${s.pts})">${o}</button>`).join('')}</div>
+    </div>`;
+  } else if(s.type==='Quest_Action'){
+    tapCnt=0;
+    inner.innerHTML=`<div class="quest-card">
+      <div class="quest-q">${s.q}</div>
+      <div class="tap-ring"><button class="tap-btn" id="tap-btn" onclick="doTap(${s.pts})">🖐</button></div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--txt2);text-align:center;margin-bottom:8px" id="tap-count">0 / 15</div>
+      <div class="tap-bar-wrap"><div class="tap-bar" id="tap-bar"></div></div>
+    </div>`;
+  } else if(s.type==='Quest_Local'){
+    inner.innerHTML=`<div class="quest-card">
+      <div class="quest-q">${s.q}</div>
+      <div class="scan-frame"><div class="scan-line" id="scan-line"></div><div class="scan-hint" id="scan-hint">카메라 영역을 간판에 맞추세요</div></div>
+      <button class="scan-cta" onclick="runLocalScan(${s.pts})" id="scan-btn">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+        간판 인식하기
+      </button>
+    </div>`;
+  }
+}
+
+function checkQuiz(sel,ans,pts){
+  const opts=document.querySelectorAll('.quiz-opt');
+  opts.forEach(o=>o.style.pointerEvents='none');
+  if(sel===ans){opts[sel].classList.add('correct');setTimeout(()=>questSuccess(pts,false),600);}
+  else{opts[sel].classList.add('wrong');setTimeout(()=>{opts[sel].classList.remove('wrong');opts.forEach(o=>o.style.pointerEvents='');showModal('오답입니다','주변 건축물을 다시 관찰해보세요!','err');},300);}
+}
+
+function doTap(pts){
+  tapCnt++;
+  const btn=document.getElementById('tap-btn');
+  btn.style.transform='scale(0.92)';setTimeout(()=>btn.style.transform='',80);
+  document.getElementById('tap-count').textContent=`${tapCnt} / 15`;
+  document.getElementById('tap-bar').style.width=`${(tapCnt/15)*100}%`;
+  if(tapCnt>=15) questSuccess(pts,false);
+}
+
+function runLocalScan(pts){
+  document.getElementById('scan-btn').style.display='none';
+  const line=document.getElementById('scan-line');
+  const hint=document.getElementById('scan-hint');
+  hint.textContent='AI Vision 인식 중...';
+  line.style.display='block';
+  setTimeout(()=>{line.style.display='none';questSuccess(pts,true);},2200);
+}
+
+function questSuccess(pts,isLocal){
+  myScore+=pts;
+  const inner=document.getElementById('quest-inner');
+  const localPill=isLocal?`<div class="local-reward-pill">🎉 Arlington Tea Room — 갓 구운 스콘 1개 무료 쿠폰 발급 완료!</div>`:'';
+  inner.innerHTML=`<div class="quest-card"><div class="success-card">
+    <div class="success-icon">✨</div>
+    <div class="success-label" style="color:${isLocal?'var(--local)':'var(--quest)'}">Mission Cleared!</div>
+    <div class="success-pts">+${pts} PTS</div>
+    ${localPill}
+    <div class="success-btns">
+      <button class="s-btn" onclick="switchTab('rewards')">지갑 확인</button>
+      <button class="s-btn gold" onclick="switchTab('leaderboard');updateLB()">랭킹 확인</button>
+    </div>
+  </div></div>`;
+  if(isLocal) addCoupon(false);
+  checkRank1(pts);
+}
+
+function addCoupon(isGold){
+  document.getElementById('wallet-empty').style.display='none';
+  const wl=document.getElementById('wallet-list');
+  if(isGold){
+    wl.innerHTML+=`<div class="coupon-card gold-coupon">
+      <div class="coupon-tag">1st Place Prize</div>
+      <div class="coupon-from">The Swan Hotel</div>
+      <div class="coupon-name">프리미엄 애프터눈 티 2인권</div>
+      <button class="coupon-btn" style="background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold)">바코드 열기</button>
+    </div>`;
+  } else {
+    wl.innerHTML+=`<div class="coupon-card local-coupon">
+      <div class="coupon-tag">Local Event</div>
+      <div class="coupon-from">Arlington Tea Room</div>
+      <div class="coupon-name">갓 구운 스콘 1개 무료 제공</div>
+      <button class="coupon-btn">바코드 열기</button>
+    </div>`;
+  }
+}
+
+function checkRank1(){
+  const all=[...lbOthers,{name:'You',score:myScore}].sort((a,b)=>b.score-a.score);
+  if(all[0].name==='You'&&!document.querySelector('.gold-coupon')) addCoupon(true);
+}
+
+function updateLB(){
+  const all=[...lbOthers,{name:'Me',score:myScore}].sort((a,b)=>b.score-a.score);
+  const rank=all.findIndex(u=>u.name==='Me')+1;
+  document.getElementById('my-score').textContent=myScore+' PTS';
+  document.getElementById('my-rank').textContent=rank+'th';
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('lb-list').innerHTML=all.map((u,i)=>{
+    const isMe=u.name==='Me';
+    return `<div class="lb-row ${isMe?'me':''} ${i===0?'gold-rank':''}">
+      <div class="lb-medal">${medals[i]||i+1}</div>
+      <div class="lb-name">${isMe?'나 (Me)':u.name}</div>
+      <div class="lb-score">${u.score}</div>
+    </div>`;
+  }).join('');
+}
+
+function openAudio(id){
+  const s=spots.find(x=>x.id===id);
+  document.getElementById('p-img').src=s.img;
+  document.getElementById('p-tag').textContent=s.sub;
+  document.getElementById('p-title').textContent=s.title;
+  document.getElementById('p-transcript').textContent=s.transcript;
+  audioProgress=0;
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('prog-dot').style.left='0%';
+  document.getElementById('p-curr').textContent='00:00';
+  if(isPlaying){clearInterval(audioInt);isPlaying=false;document.getElementById('p-play-icon').style.display='';document.getElementById('p-pause-icon').style.display='none';document.getElementById('p-play-btn').classList.remove('playing');}
+  viewStack.push('player');
+  showView('player');
+}
+
+function togglePlay(){
+  isPlaying=!isPlaying;
+  document.getElementById('p-play-icon').style.display=isPlaying?'none':'';
+  document.getElementById('p-pause-icon').style.display=isPlaying?'':'none';
+  const btn=document.getElementById('p-play-btn');
+  if(isPlaying){
+    btn.classList.add('playing');
+    audioInt=setInterval(()=>{
+      audioProgress=Math.min(100,audioProgress+.5);
+      const pct=audioProgress;
+      document.getElementById('prog-fill').style.width=pct+'%';
+      document.getElementById('prog-dot').style.left=pct+'%';
+      const sec=Math.round(pct*1.35);
+      document.getElementById('p-curr').textContent=`0${Math.floor(sec/60)}:${sec%60<10?'0'+sec%60:sec%60}`;
+      if(audioProgress>=100){clearInterval(audioInt);isPlaying=false;document.getElementById('p-play-icon').style.display='';document.getElementById('p-pause-icon').style.display='none';btn.classList.remove('playing');}
+    },200);
+  } else {
+    btn.classList.remove('playing');
+    clearInterval(audioInt);
+  }
+}
+
+function startTimer(){
+  setInterval(()=>{
+    if(timeLeft>0){
+      timeLeft--;
+      const m=Math.floor(timeLeft/60),s=timeLeft%60;
+      document.getElementById('timer-text').textContent=`${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
+    }
+  },1000);
+}
+
+function showModal(title,msg,type){
+  document.getElementById('modal-icon').textContent=type==='err'?'⚠':'✓';
+  document.getElementById('modal-icon').className='modal-icon '+(type==='err'?'err':'ok');
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-msg').textContent=msg;
+  document.getElementById('overlay').className='overlay show';
+  document.getElementById('modal').className='modal show';
+}
+function closeModal(){
+  document.getElementById('overlay').className='overlay';
+  document.getElementById('modal').className='modal';
+}
+
+init();
+</script>
+</body>
+</html>
