@@ -2,101 +2,355 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  --bg0:#08090a;--bg1:#111214;--bg2:#1a1c1f;--bg3:#232629;
-  --gold:#c9a84c;--gold2:#e8c97a;--gold-dim:rgba(201,168,76,0.15);
-  --quest:#e8523a;--quest-dim:rgba(232,82,58,0.15);
-  --local:#3dcb7f;--local-dim:rgba(61,203,127,0.15);
-  --txt1:#f0ede8;--txt2:#9a9690;--txt3:#5a5754;
-  --border:#2a2d31;--border2:#363a3f;
-  --r:14px;--rs:8px;
-}
-body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px 0}
-.phone{width:390px;height:820px;background:var(--bg0);border-radius:44px;overflow:hidden;position:relative;display:flex;flex-direction:column;outline:10px solid #0f1012;box-shadow:0 30px 80px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.05)}
+  /* ── Core backgrounds ── */
+  --bg0:#07080a;
+  --bg-surface:rgba(255,255,255,0.04);
+  --bg-surface-hover:rgba(255,255,255,0.07);
+  --bg-panel:rgba(8,9,11,0.88);
 
-/* ── header ── */
-.hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;background:var(--bg0);border-bottom:1px solid var(--border);flex-shrink:0;position:relative;z-index:30}
-.hdr-left{width:32px;display:flex;align-items:center;justify-content:flex-start}
-.hdr-btn{background:none;border:none;color:var(--txt2);cursor:pointer;padding:4px;display:flex;align-items:center;transition:color .2s}
-.hdr-btn:active{color:var(--gold)}
-.hdr-title{font-family:'Playfair Display',serif;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--txt1);text-align:center;flex:1}
-.hdr-right{width:32px;display:flex;justify-content:flex-end}
-.timer-badge{background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold);font-family:'DM Mono',monospace;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;display:none;align-items:center;gap:4px}
+  /* ── Brand colours ── */
+  --gold:#c9a84c;--gold2:#e8c97a;--gold-dim:rgba(201,168,76,0.14);
+  --gold-glow:rgba(201,168,76,0.22);
+  --quest:#e8523a;--quest-dim:rgba(232,82,58,0.14);
+  --local:#3dcb7f;--local-dim:rgba(61,203,127,0.14);
+  --gemini1:#4285f4;--gemini2:#9b72cb;--gemini3:#d96570;
+  --gallery1:#8b6914;--gallery2:#c4982a;--gallery3:#e8c97a;
+
+  /* ── Typography ── */
+  --txt1:#f0ede8;--txt2:#8a8680;--txt3:#4a4744;
+
+  /* ── Borders ── */
+  --border:rgba(255,255,255,0.08);
+  --border2:rgba(255,255,255,0.14);
+  --border-gold:rgba(201,168,76,0.25);
+
+  /* ── Geometry ── */
+  --r:18px;--rs:12px;
+  --tab-h:78px;
+
+  /* ── Effects ── */
+  --blur:blur(24px);
+  --blur-sm:blur(12px);
+}
+
+/* ── BASE ── */
+html,body{
+  height:100%;
+  background:var(--bg0);
+  font-family:'DM Sans',sans-serif;
+  overflow:hidden;
+}
+.phone{
+  width:100%;height:100vh;
+  background:var(--bg0);
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgba(201,168,76,0.06) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 80%, rgba(139,105,20,0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(232,82,58,0.03) 0%, transparent 60%);
+  overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+}
+::-webkit-scrollbar{display:none}
+*{scrollbar-width:none}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 22px 14px;
+  flex-shrink:0;position:relative;z-index:30;
+  background:linear-gradient(to bottom, var(--bg0) 50%, transparent);
+}
+.hdr-left{width:44px;display:flex;align-items:center}
+.hdr-btn{
+  background:var(--bg-surface);
+  border:1px solid var(--border);
+  border-radius:50%;
+  width:38px;height:38px;
+  color:var(--txt2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+  backdrop-filter:var(--blur-sm);
+}
+.hdr-btn:active{background:var(--bg-surface-hover);color:var(--gold);border-color:var(--border-gold)}
+.hdr-title{
+  font-family:'Playfair Display',serif;
+  font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--txt1);text-align:center;flex:1;
+}
+.hdr-right{width:44px;display:flex;justify-content:flex-end;align-items:center}
+.timer-badge{
+  background:var(--gold-dim);
+  border:1px solid var(--border-gold);
+  color:var(--gold);
+  font-family:'DM Mono',monospace;font-size:11px;font-weight:500;
+  padding:4px 10px;border-radius:20px;
+  display:none;align-items:center;gap:4px;
+  box-shadow:0 4px 16px var(--gold-glow);
+}
 .timer-badge.show{display:flex}
 
-/* ── content ── */
-.content{flex:1;position:relative;overflow:hidden;background:var(--bg1)}
-.view{display:none;flex-direction:column;height:100%;overflow-y:auto;-ms-overflow-style:none;scrollbar-width:none}
-.view::-webkit-scrollbar{display:none}
-.view.active{display:flex;animation:fadeUp .28s cubic-bezier(.2,.8,.4,1) both}
-@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+/* ── FAB BACK ── */
+.fab-back{
+  position:absolute;
+  bottom:calc(var(--tab-h) + 18px);
+  left:20px;
+  width:46px;height:46px;border-radius:50%;
+  background:var(--bg-panel);
+  border:1px solid var(--border2);
+  color:var(--txt1);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  cursor:pointer;
+  transition:transform .2s,background .2s;
+  backdrop-filter:var(--blur);
+}
+.fab-back:active{transform:scale(0.93);background:var(--bg-surface-hover)}
 
-/* ── tab bar ── */
-.tabbar{display:none;flex-shrink:0;background:var(--bg0);border-top:1px solid var(--border);padding:10px 6px 20px;z-index:30}
-.tabbar.show{display:flex;justify-content:space-around}
-.tab-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:6px 12px;border-radius:var(--rs);transition:all .2s;color:var(--txt3)}
-.tab-btn.active{color:var(--gold)}
-.tab-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.tab-label{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+/* ── CONTENT & VIEWS ── */
+.content{flex:1;position:relative;overflow:hidden;background:transparent}
+.view{
+  display:none;flex-direction:column;
+  height:100%;overflow-y:auto;
+  padding-bottom:var(--tab-h);
+}
+.view.active{display:flex;animation:fadeUp .32s cubic-bezier(0.16,1,0.3,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
-/* ── side menu ── */
-.side-menu{position:absolute;inset:0;background:var(--bg0);z-index:50;transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.4,1);display:flex;flex-direction:column;border-right:1px solid var(--border)}
+/* ── FLOATING ISLAND TABBAR ── */
+.tabbar{
+  display:none;
+  position:absolute;
+  bottom:24px;left:20px;right:20px;
+  height:62px;
+  background:rgba(12,11,10,0.82);
+  backdrop-filter:var(--blur);
+  -webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border2);
+  border-radius:31px;
+  padding:0 14px;
+  z-index:35;
+  box-shadow:
+    0 20px 48px rgba(0,0,0,.6),
+    inset 0 1px 0 rgba(255,255,255,.08);
+  justify-content:space-around;
+  align-items:center;
+}
+.tabbar.show{display:flex}
+.tab-btn{
+  flex:1;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;cursor:pointer;
+  padding:8px 0;
+  color:var(--txt3);
+  transition:all .3s cubic-bezier(0.16,1,0.3,1);
+  position:relative;
+}
+.tab-btn.active{color:var(--gold);transform:translateY(-2px)}
+.tab-btn::after{
+  content:'';position:absolute;bottom:-2px;
+  width:4px;height:4px;border-radius:50%;
+  background:var(--gold);opacity:0;
+  transition:.3s;
+  box-shadow:0 0 6px var(--gold);
+}
+.tab-btn.active::after{opacity:1}
+.tab-btn svg{
+  width:21px;height:21px;
+  stroke:currentColor;fill:none;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+  transition:.3s;
+}
+.tab-label{font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+
+/* ── SIDE MENU ── */
+.side-menu{
+  position:absolute;inset:0;
+  background:rgba(7,8,10,0.97);
+  backdrop-filter:var(--blur);
+  z-index:50;
+  transform:translateX(-100%);
+  transition:transform .35s cubic-bezier(0.16,1,0.3,1);
+  display:flex;flex-direction:column;
+  border-right:1px solid var(--border2);
+}
 .side-menu.open{transform:translateX(0)}
-.menu-hdr{display:flex;justify-content:space-between;align-items:center;padding:20px;border-bottom:1px solid var(--border)}
+.menu-hdr{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:22px 20px;
+  border-bottom:1px solid var(--border);
+}
 .menu-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1);letter-spacing:.1em}
 .menu-body{padding:24px 20px;flex:1}
-.menu-item{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--border);color:var(--txt2);font-size:13px;cursor:pointer;transition:color .2s}
+.menu-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:17px 0;
+  border-bottom:1px solid var(--border);
+  color:var(--txt2);font-size:13px;cursor:pointer;
+  transition:color .2s;
+}
 .menu-item:hover{color:var(--txt1)}
-.menu-item:first-child{color:var(--txt1);font-weight:500}
+.menu-item.highlight{color:var(--gallery2);font-weight:600}
 
-/* ── alert modal ── */
-.overlay{position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:60;display:none;backdrop-filter:blur(4px)}
+/* ── OVERLAY & MODALS ── */
+.overlay{
+  position:absolute;inset:0;
+  background:rgba(0,0,0,.72);
+  z-index:60;display:none;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
 .overlay.show{display:block;animation:fadeIn .2s ease both}
-.modal{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);width:80%;background:var(--bg2);border:1px solid var(--border2);border-radius:20px;padding:28px 24px;z-index:70;display:none;flex-direction:column;align-items:center;text-align:center;transition:transform .25s,opacity .25s}
-.modal.show{display:flex;animation:popIn .25s cubic-bezier(.34,1.56,.64,1) both}
-@keyframes popIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.modal{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.9);
+  width:82%;
+  background:rgba(12,11,10,0.97);
+  border:1px solid var(--border2);
+  border-radius:24px;
+  padding:28px 24px;
+  z-index:70;display:none;
+  flex-direction:column;align-items:center;text-align:center;
+  box-shadow:0 24px 64px rgba(0,0,0,.7);
+}
+.modal.show{display:flex;animation:popIn .26s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes popIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
 .modal-icon{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:22px}
 .modal-icon.err{background:var(--quest-dim);color:var(--quest)}
 .modal-icon.ok{background:var(--local-dim);color:var(--local)}
-.modal h3{font-size:17px;font-weight:600;color:var(--txt1);margin-bottom:8px}
-.modal p{font-size:13px;color:var(--txt2);line-height:1.6;margin-bottom:24px}
-.modal-btn{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:14px;border-radius:var(--r);cursor:pointer;transition:background .2s}
-.modal-btn:active{background:#2e3238}
+.modal-btn{
+  width:100%;
+  background:var(--bg-surface-hover);
+  border:1px solid var(--border2);
+  color:var(--txt1);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:14px;min-height:44px;
+  border-radius:var(--rs);cursor:pointer;
+  transition:background .2s;
+}
+.modal-btn:active{background:rgba(255,255,255,.12)}
 
-/* ── home ── */
-#view-home{padding:24px 20px;gap:0}
-.home-eyebrow{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--txt3);border-left:2px solid var(--txt3);padding-left:10px;margin-bottom:12px}
-.home-title{font-family:'Playfair Display',serif;font-size:32px;color:var(--txt1);line-height:1.2;margin-bottom:28px}
-.tour-card{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid var(--border);margin-bottom:14px;transition:border-color .2s,transform .15s}
-.tour-card:active{transform:scale(.98)}
-.tour-card.featured{height:200px}
-.tour-card.locked{height:130px;opacity:.4;cursor:not-allowed;pointer-events:none}
-.tour-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .3s}
-.tour-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.3) 60%,transparent 100%)}
+/* ── BARCODE MODAL ── */
+.barcode-modal{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.9);
+  width:86%;
+  background:rgba(12,11,10,0.98);
+  border:1px solid var(--border2);
+  border-radius:24px;
+  padding:24px 20px;
+  z-index:70;display:none;
+  flex-direction:column;align-items:center;text-align:center;
+  box-shadow:0 24px 64px rgba(0,0,0,.8);
+}
+.barcode-modal.show{display:flex;animation:popIn .26s cubic-bezier(.34,1.56,.64,1) both}
+.barcode-header{font-family:'Playfair Display',serif;font-size:17px;color:var(--txt1);margin-bottom:4px}
+.barcode-sub{font-size:11px;color:var(--txt2);margin-bottom:20px}
+.barcode-wrap{background:#fff;border-radius:var(--rs);padding:14px 10px;margin-bottom:16px;width:100%}
+.barcode-bars{display:flex;align-items:flex-end;justify-content:center;gap:1.5px;height:64px}
+.barcode-bars span{background:#111;border-radius:1px;display:block}
+.barcode-number{font-family:'DM Mono',monospace;font-size:11px;color:#333;margin-top:8px;letter-spacing:.15em}
+.barcode-validity{
+  background:var(--local-dim);border:1px solid var(--local);
+  border-radius:var(--rs);padding:8px 14px;font-size:11px;color:var(--local);
+  margin-bottom:16px;width:100%;display:flex;align-items:center;gap:8px;
+}
+.barcode-close{
+  width:100%;
+  background:var(--bg-surface-hover);border:1px solid var(--border2);
+  color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:12px;border-radius:var(--r);cursor:pointer;transition:background .2s;
+}
+.barcode-close:active{background:rgba(255,255,255,.12)}
+
+/* ── HOME VIEW ── */
+#view-home{padding:20px 20px 0;gap:0}
+.home-eyebrow{
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--txt3);
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:10px;
+}
+.home-eyebrow::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 8px var(--gold);
+  display:inline-block;flex-shrink:0;
+}
+.home-title{
+  font-family:'Playfair Display',serif;
+  font-size:30px;color:var(--txt1);line-height:1.2;margin-bottom:26px;
+}
+.tour-card{
+  position:relative;border-radius:22px;overflow:hidden;cursor:pointer;
+  border:1px solid var(--border);
+  margin-bottom:14px;
+  transition:border-color .3s,transform .2s;
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+}
+.tour-card:active{transform:scale(.97)}
+.tour-card.featured{height:196px}
+.tour-card:hover{border-color:var(--border2)}
+.tour-card.locked{height:128px;opacity:.35;cursor:not-allowed;pointer-events:none}
+.tour-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tour-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.25) 60%,transparent 100%);
+}
 .tour-info{position:absolute;bottom:0;left:0;right:0;padding:18px}
-.tour-badge{display:inline-block;background:var(--gold);color:#000;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:8px}
+.tour-badge{
+  display:inline-block;background:var(--gold);color:#000;
+  font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 9px;border-radius:6px;margin-bottom:8px;
+  box-shadow:0 4px 12px rgba(201,168,76,.3);
+}
 .tour-name{font-family:'Playfair Display',serif;font-size:20px;color:#fff;line-height:1.2;margin-bottom:4px}
-.tour-sub{font-size:11px;color:rgba(255,255,255,.6)}
+.tour-sub{font-size:11px;color:rgba(255,255,255,.55)}
 .tour-locked-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-.coming-pill{font-size:9px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--txt3);color:var(--txt3);padding:4px 10px;border-radius:20px}
+.coming-pill{
+  font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid var(--txt3);color:var(--txt3);
+  padding:4px 12px;border-radius:20px;
+}
 
-/* ── tour list ── */
+/* ── TOUR LIST ── */
 #view-tour{padding:24px 20px;gap:0}
-.list-eyebrow{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);border-left:2px solid var(--gold);padding-left:10px;margin-bottom:12px}
-.list-title{font-family:'Playfair Display',serif;font-size:28px;color:var(--txt1);line-height:1.2;margin-bottom:8px}
+.list-eyebrow{
+  font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--gold);border-left:2px solid var(--gold);
+  padding-left:10px;margin-bottom:12px;
+}
+.list-title{font-family:'Playfair Display',serif;font-size:27px;color:var(--txt1);line-height:1.2;margin-bottom:8px}
 .list-desc{font-size:12px;color:var(--txt2);line-height:1.65;margin-bottom:24px}
-.spot-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;cursor:pointer;transition:border-color .2s,background .15s;display:flex;justify-content:space-between;align-items:flex-start}
-.spot-card:active{background:var(--bg3)}
-.spot-card.quest-card{border-color:rgba(232,82,58,.4)}
-.spot-card.local-card{border-color:rgba(61,203,127,.4)}
+.spot-card{
+  background:var(--bg-surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:16px;margin-bottom:10px;
+  cursor:pointer;
+  transition:border-color .25s,background .2s,transform .2s;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  backdrop-filter:var(--blur-sm);
+}
+.spot-card:active{background:var(--bg-surface-hover);transform:scale(.98)}
+.spot-card.quest-card{border-color:rgba(232,82,58,.3);box-shadow:0 4px 20px rgba(232,82,58,.06)}
+.spot-card.local-card{border-color:rgba(61,203,127,.3);box-shadow:0 4px 20px rgba(61,203,127,.06)}
 .spot-left{flex:1}
-.spot-badge{display:inline-flex;align-items:center;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:4px;margin-bottom:8px}
-.spot-badge.audio{background:rgba(255,255,255,.1);color:#fff}
+.spot-badge{
+  display:inline-flex;align-items:center;
+  font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 9px;border-radius:6px;margin-bottom:8px;
+}
+.spot-badge.audio{background:linear-gradient(90deg,var(--gemini1),var(--gemini2),var(--gemini3));color:#fff}
 .spot-badge.quest{background:var(--quest-dim);color:var(--quest)}
 .spot-badge.local{background:var(--local-dim);color:var(--local)}
 .spot-title{font-family:'Playfair Display',serif;font-size:17px;color:var(--txt1);margin-bottom:4px}
@@ -104,89 +358,326 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
 .spot-pts{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--txt2);margin-top:2px}
 .spot-arrow{color:var(--txt3);margin-top:4px;flex-shrink:0}
 
-/* ── map ── */
-#view-map{position:relative;overflow:hidden}
-.map-bg{position:absolute;inset:0;background:var(--bg1)}
-.map-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.5}
-.map-label{position:absolute;font-size:9px;font-weight:600;letter-spacing:.08em;color:var(--txt3);text-transform:uppercase}
-.map-road{position:absolute;background:var(--bg3);border-radius:2px}
-.user-dot{position:absolute;width:16px;height:16px;background:#4fa3ff;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 6px rgba(79,163,255,.2)}
-.map-marker{position:absolute;transform:translate(-50%,-50%);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:10;transition:transform .2s}
-.map-marker:active{transform:translate(-50%,-50%) scale(1.15)}
-.marker-pin{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid rgba(255,255,255,.3);transition:box-shadow .3s}
-.marker-pin.audio-pin{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.2)}
-.marker-pin.quest-pin{background:var(--quest);color:#fff;border-color:rgba(255,255,255,.4)}
-.marker-pin.local-pin{background:var(--local);color:#000;border-color:rgba(255,255,255,.4)}
-.marker-label{font-size:9px;font-weight:600;color:var(--txt1);background:rgba(0,0,0,.7);padding:2px 6px;border-radius:4px;white-space:nowrap;backdrop-filter:blur(4px)}
-@keyframes pulse-q{0%{box-shadow:0 0 0 0 rgba(232,82,58,.7)}70%{box-shadow:0 0 0 14px rgba(232,82,58,0)}100%{box-shadow:0 0 0 0 rgba(232,82,58,0)}}
-@keyframes pulse-l{0%{box-shadow:0 0 0 0 rgba(61,203,127,.7)}70%{box-shadow:0 0 0 14px rgba(61,203,127,0)}100%{box-shadow:0 0 0 0 rgba(61,203,127,0)}}
-.pulse-q{animation:pulse-q 1.8s infinite}
-.pulse-l{animation:pulse-l 1.8s infinite}
-.map-guide{position:absolute;top:12px;left:12px;right:12px;z-index:20;background:rgba(26,28,31,.95);border:1px solid var(--gold);border-radius:var(--r);padding:12px 14px;display:none;animation:slideDown .3s cubic-bezier(.2,.8,.4,1) both}
-@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+/* ── MAP ── */
+#view-map{position:relative;overflow:hidden;padding-bottom:0 !important}
+#leaflet-map{position:absolute;inset:0;z-index:1}
+.leaflet-control-attribution{background:rgba(0,0,0,.5)!important;color:rgba(255,255,255,.4)!important;font-size:9px!important;border-radius:8px!important}
+.leaflet-control-attribution a{color:rgba(255,255,255,.5)!important}
+.map-guide{
+  position:absolute;top:12px;left:12px;right:12px;
+  z-index:20;
+  background:var(--bg-panel);
+  border:1px solid var(--border-gold);
+  border-radius:16px;
+  padding:12px 14px;
+  display:none;
+  animation:slideDown .32s cubic-bezier(0.16,1,0.3,1) both;
+  pointer-events:none;
+  backdrop-filter:var(--blur);
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
 .map-guide.show{display:flex;align-items:center;gap:10px}
-.guide-icon{width:32px;height:32px;background:var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:14px;flex-shrink:0}
+.guide-icon{
+  width:32px;height:32px;
+  background:var(--gold-dim);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold);font-size:14px;flex-shrink:0;
+}
 .guide-text{font-size:11px;color:var(--txt1);line-height:1.5}
 .guide-text strong{color:var(--gold)}
-.map-ar-btn{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--txt1);color:#000;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:14px 24px;border-radius:30px;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;z-index:20;transition:transform .15s,background .2s;white-space:nowrap}
-.map-ar-btn:active{transform:translateX(-50%) scale(.97)}
+.map-ar-btn{
+  position:absolute;
+  bottom:calc(var(--tab-h) + 30px);
+  left:50%;transform:translateX(-50%);
+  background:var(--txt1);color:#000;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:14px 24px;border-radius:30px;border:none;cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  z-index:20;
+  transition:transform .15s,opacity .2s;
+  white-space:nowrap;
+  box-shadow:0 8px 32px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1);
+  pointer-events:all;min-height:44px;
+}
+.map-ar-btn:active{transform:translateX(-50%) scale(.96);opacity:.9}
 
-/* ── ar scan ── */
+/* ── GPS PROXIMITY BANNER ── */
+.proximity-banner{position:absolute;top:12px;left:12px;right:12px;z-index:25;pointer-events:all;display:none}
+.proximity-banner.show{display:block;animation:slideDown .38s cubic-bezier(0.16,1,0.3,1) both}
+.proximity-card{
+  background:var(--bg-panel);
+  border-radius:18px;padding:14px 16px;
+  border:1px solid;
+  display:flex;align-items:center;gap:12px;
+  backdrop-filter:var(--blur);
+  box-shadow:0 12px 40px rgba(0,0,0,.65);
+}
+.proximity-card.quest-prox{border-color:var(--quest);box-shadow:0 12px 40px rgba(232,82,58,.2)}
+.proximity-card.local-prox{border-color:var(--local);box-shadow:0 12px 40px rgba(61,203,127,.18)}
+.prox-icon-wrap{position:relative;width:40px;height:40px;flex-shrink:0}
+.prox-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;position:relative;z-index:1}
+.prox-ring{position:absolute;inset:-6px;border-radius:50%;border:1.5px solid;animation:proximityRing 1.4s ease-out infinite;opacity:0}
+.prox-ring:nth-child(2){animation-delay:.4s}
+.prox-ring:nth-child(3){animation-delay:.8s}
+@keyframes proximityRing{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+.quest-prox .prox-icon{background:var(--quest-dim)}.quest-prox .prox-ring{border-color:var(--quest)}
+.local-prox .prox-icon{background:var(--local-dim)}.local-prox .prox-ring{border-color:var(--local)}
+.prox-info{flex:1}
+.prox-dist{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;margin-bottom:2px}
+.quest-prox .prox-dist{color:var(--quest)}.local-prox .prox-dist{color:var(--local)}
+.prox-title{font-size:13px;font-weight:600;color:var(--txt1);margin-bottom:1px}
+.prox-sub{font-size:10px;color:var(--txt3)}
+.prox-qr-btn{
+  background:none;border:1px solid;
+  border-radius:var(--rs);padding:8px 12px;
+  font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;
+  cursor:pointer;white-space:nowrap;min-height:36px;
+  transition:all .2s;flex-shrink:0;
+}
+.quest-prox .prox-qr-btn{border-color:var(--quest);color:var(--quest)}
+.quest-prox .prox-qr-btn:active{background:var(--quest-dim)}
+.local-prox .prox-qr-btn{border-color:var(--local);color:var(--local)}
+.local-prox .prox-qr-btn:active{background:var(--local-dim)}
+
+/* ── MAP GPS RADIUS ── */
+.map-gps-radius-layer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.gps-radius-svg{width:100%;height:100%}
+.gps-radius-circle{fill:none;stroke-width:1.5;opacity:0;transform-origin:center}
+.gps-radius-circle.quest-ring{stroke:var(--quest)}
+.gps-radius-circle.local-ring{stroke:var(--local)}
+
+/* ── QR SCAN VIEW ── */
+#view-qr-scan{align-items:stretch;justify-content:flex-start;position:relative;background:#000;padding-bottom:0 !important;overflow:hidden}
+.qr-bg{position:absolute;inset:0;z-index:0}
+.qr-bg-grad{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(232,82,58,.1) 0%,transparent 70%)}
+.qr-bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:28px 28px}
+.qr-viewfinder-wrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;z-index:10;padding:0 20px}
+.qr-viewfinder{position:relative;width:230px;height:230px}
+.qr-corner{position:absolute;width:26px;height:26px;border-style:solid}
+.qr-corner.tl{top:0;left:0;border-width:3px 0 0 3px;border-color:var(--quest);border-radius:4px 0 0 0;animation:qrCornerTL 2s ease-in-out infinite}
+.qr-corner.tr{top:0;right:0;border-width:3px 3px 0 0;border-color:var(--quest);border-radius:0 4px 0 0;animation:qrCornerTR 2s ease-in-out infinite}
+.qr-corner.bl{bottom:0;left:0;border-width:0 0 3px 3px;border-color:var(--quest);border-radius:0 0 0 4px;animation:qrCornerBL 2s ease-in-out infinite}
+.qr-corner.br{bottom:0;right:0;border-width:0 3px 3px 0;border-color:var(--quest);border-radius:0 0 4px 0;animation:qrCornerBR 2s ease-in-out infinite}
+@keyframes qrCornerTL{0%,100%{top:0;left:0}50%{top:-3px;left:-3px}}
+@keyframes qrCornerTR{0%,100%{top:0;right:0}50%{top:-3px;right:-3px}}
+@keyframes qrCornerBL{0%,100%{bottom:0;left:0}50%{bottom:-3px;left:-3px}}
+@keyframes qrCornerBR{0%,100%{bottom:0;right:0}50%{bottom:-3px;right:-3px}}
+.qr-sweep{position:absolute;inset:14px;overflow:hidden;border-radius:2px}
+.qr-sweep-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--quest),rgba(232,82,58,.9),var(--quest),transparent);box-shadow:0 0 16px 4px rgba(232,82,58,.5);display:none;animation:qrSweepMove 1.1s ease-in-out infinite}
+@keyframes qrSweepMove{0%{top:0}100%{top:calc(100% - 2px)}}
+.qr-sweep-line.active{display:block}
+.qr-success-flash{position:absolute;inset:0;border-radius:16px;border:2px solid var(--local);background:rgba(61,203,127,.08);opacity:0;pointer-events:none;transition:opacity .3s}
+.qr-success-flash.show{opacity:1}
+.qr-status-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px}
+.qr-status-dot{width:7px;height:7px;border-radius:50%;background:var(--quest);animation:qrDotBlink 1s ease-in-out infinite}
+@keyframes qrDotBlink{0%,100%{opacity:.3}50%{opacity:1}}
+.qr-status-txt{font-family:'DM Mono',monospace;font-size:11px;color:var(--txt2);letter-spacing:.06em}
+.qr-spot-hdr{
+  background:rgba(8,9,10,.92);
+  border-bottom:1px solid var(--border);
+  padding:14px 20px;z-index:10;
+  display:flex;align-items:center;gap:12px;flex-shrink:0;
+  backdrop-filter:var(--blur-sm);
+}
+.qr-spot-type{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:20px;margin-bottom:4px;display:inline-block}
+.qr-spot-type.quest-type{background:var(--quest-dim);color:var(--quest)}
+.qr-spot-type.local-type{background:var(--local-dim);color:var(--local)}
+.qr-spot-name{font-family:'Playfair Display',serif;font-size:17px;color:var(--txt1)}
+.qr-spot-sub{font-size:11px;color:var(--txt3);margin-top:1px}
+.qr-spot-dist-chip{
+  background:var(--bg-surface);border:1px solid var(--border2);
+  border-radius:var(--rs);padding:6px 10px;text-align:center;flex-shrink:0;
+}
+.qr-spot-dist-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:var(--txt1)}
+.qr-spot-dist-lbl{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em}
+.qr-instructions{padding:16px 20px;z-index:10;flex-shrink:0}
+.qr-inst-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.qr-inst-row:last-child{border-bottom:none}
+.qr-inst-num{
+  width:20px;height:20px;border-radius:50%;
+  background:var(--bg-surface);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;font-size:9px;color:var(--txt3);flex-shrink:0;
+}
+.qr-inst-txt{font-size:11px;color:var(--txt2);line-height:1.4}
+.qr-inst-txt strong{color:var(--txt1)}
+.qr-real-code{position:absolute;inset:20px;display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);gap:1.5px}
+.qr-px{border-radius:1px;background:rgba(255,255,255,.15)}
+.qr-px.f{background:rgba(255,255,255,.55)}
+.qr-simulate-btn{
+  position:absolute;
+  bottom:calc(var(--tab-h) + 24px);
+  left:50%;transform:translateX(-50%);
+  z-index:20;
+  background:var(--quest);color:#fff;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:13px 24px;border-radius:30px;border:none;cursor:pointer;
+  min-height:44px;white-space:nowrap;
+  box-shadow:0 8px 28px rgba(232,82,58,.45);
+  display:flex;align-items:center;gap:8px;
+}
+.qr-simulate-btn.local-qr{background:var(--local);color:#000;box-shadow:0 8px 28px rgba(61,203,127,.3)}
+.qr-simulate-btn:active{transform:translateX(-50%) scale(.96)}
+
+/* ── AR OBJECT VIEW ── */
+#view-ar-object{align-items:center;justify-content:flex-start;position:relative;background:#000;overflow:hidden;padding-bottom:0 !important}
+.ar-cam-bg{position:absolute;inset:0}
+.ar-cam-img{width:100%;height:100%;object-fit:cover;opacity:.5;filter:saturate(.65)}
+.ar-cam-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.75) 100%)}
+.ar-hud{position:absolute;inset:0;z-index:10;pointer-events:none}
+.ar-hud-corner{position:absolute;width:20px;height:20px;border-style:solid;border-color:rgba(255,255,255,.22)}
+.ar-hud-corner.tl{top:12px;left:12px;border-width:1px 0 0 1px}
+.ar-hud-corner.tr{top:12px;right:12px;border-width:1px 1px 0 0}
+.ar-hud-corner.bl{bottom:140px;left:12px;border-width:0 0 1px 1px}
+.ar-hud-corner.br{bottom:140px;right:12px;border-width:0 1px 1px 0}
+.ar-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+.ar-gps-rings{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);z-index:8;pointer-events:none}
+.ar-gps-ring{position:absolute;border-radius:50%;border:1.5px solid;transform:translate(-50%,-50%);left:0;top:0;animation:arGpsRing 2.4s ease-out infinite}
+.ar-gps-ring:nth-child(1){width:80px;height:80px;margin-left:-40px;margin-top:-40px;animation-delay:0s}
+.ar-gps-ring:nth-child(2){width:140px;height:140px;margin-left:-70px;margin-top:-70px;animation-delay:.5s}
+.ar-gps-ring:nth-child(3){width:210px;height:210px;margin-left:-105px;margin-top:-105px;animation-delay:1s}
+.ar-gps-ring:nth-child(4){width:290px;height:290px;margin-left:-145px;margin-top:-145px;animation-delay:1.5s}
+@keyframes arGpsRing{0%{opacity:.7;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.ar-gps-ring.quest-ring{border-color:var(--quest)}.ar-gps-ring.local-ring{border-color:var(--local)}
+.ar-object-stage{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:15;display:flex;align-items:center;justify-content:center;width:160px;height:160px}
+.ar-object-shadow{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);width:80px;height:16px;background:radial-gradient(ellipse,rgba(0,0,0,.6) 0%,transparent 70%);border-radius:50%;animation:arObjShadow 2s ease-in-out infinite}
+@keyframes arObjShadow{0%,100%{width:80px;opacity:.6}50%{width:60px;opacity:.3}}
+.ar-object{width:110px;height:110px;position:relative;animation:arObjFloat 2s ease-in-out infinite;filter:drop-shadow(0 0 28px var(--obj-glow))}
+@keyframes arObjFloat{0%,100%{transform:translateY(0) rotate3d(0,1,0,0deg)}50%{transform:translateY(-12px) rotate3d(0,1,0,8deg)}}
+.ar-obj-quest{--obj-glow:rgba(232,82,58,.7);width:110px;height:110px;position:relative}
+.ar-obj-quest svg{width:100%;height:100%}
+.ar-obj-local{--obj-glow:rgba(61,203,127,.6);width:100px;height:100px;background:radial-gradient(135deg,rgba(61,203,127,.2),rgba(61,203,127,.05));border-radius:50%;border:2px solid rgba(61,203,127,.5);display:flex;align-items:center;justify-content:center;font-size:42px;position:relative}
+.ar-obj-local::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(61,203,127,.25);animation:arObjRing 1.8s ease-out infinite}
+@keyframes arObjRing{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.4);opacity:0}}
+.ar-obj-scan{position:absolute;left:-10px;right:-10px;height:2px;background:linear-gradient(90deg,transparent,var(--quest),transparent);top:50%;animation:arObjScan 1.5s ease-in-out infinite;opacity:.8}
+@keyframes arObjScan{0%{top:0%;opacity:.9}100%{top:100%;opacity:.9}}
+.ar-obj-scan.local-scan{background:linear-gradient(90deg,transparent,var(--local),transparent)}
+.ar-particles{position:absolute;inset:0;pointer-events:none;z-index:14}
+.ar-particle{position:absolute;border-radius:50%;animation:arParticle 2.5s ease-out infinite}
+@keyframes arParticle{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--px),var(--py)) scale(0)}}
+.ar-obj-label{position:absolute;left:50%;transform:translateX(-50%);top:calc(42% - 100px);z-index:16;text-align:center;pointer-events:none}
+.ar-obj-label-badge{
+  display:inline-block;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  padding:4px 12px;border-radius:20px;margin-bottom:6px;
+  backdrop-filter:blur(10px);
+}
+.ar-obj-label-badge.quest-badge{background:rgba(232,82,58,.28);border:1px solid var(--quest);color:var(--quest)}
+.ar-obj-label-badge.local-badge{background:rgba(61,203,127,.22);border:1px solid var(--local);color:var(--local)}
+.ar-obj-label-name{font-family:'Playfair Display',serif;font-size:16px;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.9);line-height:1.3}
+.ar-obj-label-dist{font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,.45);margin-top:3px}
+.ar-obj-panel{position:absolute;bottom:0;left:0;right:0;z-index:20;background:linear-gradient(to bottom,transparent,rgba(7,8,10,.97) 22%);padding:24px 16px 20px}
+.ar-obj-card{
+  background:rgba(10,9,8,.92);
+  border:1px solid var(--border2);
+  border-radius:22px;padding:18px 20px;
+  backdrop-filter:blur(20px);
+}
+.ar-obj-card-inner{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ar-obj-card-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ar-obj-card-icon.quest-icon{background:var(--quest-dim);border:1px solid rgba(232,82,58,.3)}
+.ar-obj-card-icon.local-icon{background:var(--local-dim);border:1px solid rgba(61,203,127,.25)}
+.ar-obj-card-type{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+.ar-obj-card-type.quest-type{color:var(--quest)}.ar-obj-card-type.local-type{color:var(--local)}
+.ar-obj-card-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1);line-height:1.2}
+.ar-obj-card-desc{font-size:12px;color:var(--txt2);line-height:1.6;margin-bottom:14px}
+.ar-obj-cta{
+  width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  padding:15px;min-height:44px;border-radius:var(--r);border:none;cursor:pointer;
+  transition:opacity .2s,transform .15s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.ar-obj-cta:active{opacity:.8;transform:scale(.98)}
+.ar-obj-cta.quest-cta{background:var(--quest);color:#fff;box-shadow:0 8px 24px rgba(232,82,58,.35)}
+.ar-obj-cta.local-cta{background:var(--local);color:#000;box-shadow:0 8px 24px rgba(61,203,127,.3)}
+
+/* ── AR SCAN (legacy) ── */
 #view-ar-scan{align-items:center;justify-content:center;position:relative;background:var(--bg0)}
-.ar-bg{position:absolute;inset:0;background:url('https://picsum.photos/id/1076/400/800') center/cover no-repeat;opacity:.3;filter:blur(3px)}
+.ar-bg{position:absolute;inset:0;background:url('https://picsum.photos/id/1076/400/800') center/cover no-repeat;opacity:.25;filter:blur(3px) saturate(.5)}
 .ar-center{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:10;gap:28px;padding:24px}
 .radar-wrap{position:relative;width:200px;height:200px}
-.radar-ring{position:absolute;border-radius:50%;border:1px solid rgba(201,168,76,.3)}
-.radar-ring:nth-child(1){inset:0}
-.radar-ring:nth-child(2){inset:25px}
-.radar-ring:nth-child(3){inset:50px}
+.radar-ring{position:absolute;border-radius:50%;border:1px solid rgba(201,168,76,.25)}
+.radar-ring:nth-child(1){inset:0}.radar-ring:nth-child(2){inset:25px}.radar-ring:nth-child(3){inset:50px}
 .radar-cross{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.radar-cross::before,.radar-cross::after{content:'';position:absolute;background:rgba(201,168,76,.25)}
-.radar-cross::before{width:100%;height:1px}
-.radar-cross::after{width:1px;height:100%}
+.radar-cross::before,.radar-cross::after{content:'';position:absolute;background:rgba(201,168,76,.2)}
+.radar-cross::before{width:100%;height:1px}.radar-cross::after{width:1px;height:100%}
 .radar-sweep{position:absolute;inset:0;border-radius:50%;overflow:hidden}
-.radar-sweep::before{content:'';position:absolute;top:50%;left:50%;width:50%;height:50%;background:conic-gradient(from 0deg,transparent 0%,rgba(201,168,76,.4) 90%,transparent 100%);transform-origin:0 0;animation:sweep 1.6s linear infinite}
+.radar-sweep::before{content:'';position:absolute;top:50%;left:50%;width:50%;height:50%;background:conic-gradient(from 0deg,transparent 0%,rgba(201,168,76,.35) 90%,transparent 100%);transform-origin:0 0;animation:sweep 1.6s linear infinite}
 @keyframes sweep{to{transform:rotate(360deg)}}
-.radar-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.radar-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
 .ar-status{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);letter-spacing:.08em;text-align:center}
-.ar-panel{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to bottom,transparent,var(--bg0) 30%);padding:20px;z-index:20;display:none;animation:slideUpPanel .4s cubic-bezier(.2,.8,.4,1) both}
+.ar-panel{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(to bottom,transparent,var(--bg0) 30%);
+  padding:20px;z-index:20;display:none;
+  animation:slideUpPanel .4s cubic-bezier(0.16,1,0.3,1) both;
+}
 .ar-panel.show{display:block}
 @keyframes slideUpPanel{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
-.ar-card{background:rgba(26,28,31,.97);border:1px solid var(--border2);border-radius:20px;padding:20px;backdrop-filter:blur(12px)}
+.ar-card{
+  background:rgba(10,9,8,.93);
+  border:1px solid var(--border2);
+  border-radius:22px;padding:20px;
+  backdrop-filter:blur(20px);
+}
 .ar-card-hdr{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .ar-card-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
 .ar-card-type{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
 .ar-card-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1)}
 .ar-card-desc{font-size:12px;color:var(--txt2);line-height:1.6;margin-bottom:16px}
-.ar-cta{width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;padding:15px;border-radius:var(--r);border:none;cursor:pointer;transition:opacity .2s}
+.ar-cta{
+  width:100%;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  padding:15px;min-height:44px;border-radius:var(--r);border:none;cursor:pointer;
+  transition:opacity .2s;
+}
 .ar-cta:active{opacity:.8}
 
-/* ── quest ── */
+/* ── QUEST VIEW ── */
 #view-quest{padding:24px 20px;position:relative}
-.quest-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.2;filter:blur(6px);pointer-events:none}
+.quest-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.15;filter:blur(8px) saturate(.6);pointer-events:none}
 .quest-content{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
 .quest-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
 .quest-status-badge{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:20px;border:1px solid}
 .quest-pts-badge{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;color:var(--txt1)}
-.quest-body{flex:1;display:flex;align-items:center;justify-content:center}
-.quest-card{background:rgba(8,9,10,.85);border:1px solid var(--border2);border-radius:20px;padding:24px;width:100%;backdrop-filter:blur(10px)}
+.quest-body{flex:1;display:flex;align-items:center;justify-content:center;padding-bottom:30px}
+.quest-card{
+  background:rgba(8,7,6,.88);
+  border:1px solid var(--border2);
+  border-radius:22px;padding:24px;width:100%;
+  backdrop-filter:blur(20px);
+  box-shadow:0 12px 40px rgba(0,0,0,.5);
+}
 .quest-q{font-family:'Playfair Display',serif;font-size:18px;color:var(--txt1);line-height:1.5;margin-bottom:24px}
 .quiz-opts{display:flex;flex-direction:column;gap:10px}
-.quiz-opt{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:15px 16px;color:var(--txt1);font-size:14px;text-align:left;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s}
-.quiz-opt:active{background:var(--bg3)}
+.quiz-opt{
+  background:var(--bg-surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);padding:15px 16px;min-height:44px;
+  color:var(--txt1);font-size:14px;text-align:left;
+  font-family:'DM Sans',sans-serif;cursor:pointer;
+  transition:all .2s;
+}
+.quiz-opt:active{background:var(--bg-surface-hover);transform:scale(.99)}
 .quiz-opt.correct{background:var(--local-dim);border-color:var(--local);color:var(--local)}
 .quiz-opt.wrong{background:var(--quest-dim);border-color:var(--quest);color:var(--quest);animation:shake .25s ease both}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .tap-ring{position:relative;width:150px;height:150px;margin:0 auto 20px;border-radius:50%;border:2px dashed var(--border2)}
-.tap-btn{position:absolute;inset:8px;border-radius:50%;border:2px solid var(--quest);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;transition:background .1s}
+.tap-btn{position:absolute;inset:8px;border-radius:50%;border:2px solid var(--quest);background:var(--bg-surface);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;transition:background .1s}
 .tap-btn:active{background:var(--quest-dim)}
-.tap-bar-wrap{background:var(--bg3);height:4px;border-radius:2px;overflow:hidden;margin-top:8px}
+.tap-bar-wrap{background:var(--bg-surface);height:4px;border-radius:2px;overflow:hidden;margin-top:8px;border:1px solid var(--border)}
 .tap-bar{height:100%;background:var(--quest);border-radius:2px;transition:width .1s;width:0%}
 .scan-frame{border:1.5px dashed var(--local);border-radius:var(--r);height:160px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:16px}
 .scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:var(--local);box-shadow:0 0 10px var(--local);display:none;animation:scanMove 1.2s linear infinite}
 @keyframes scanMove{0%{top:0}100%{top:100%}}
 .scan-hint{font-size:12px;color:var(--txt3)}
-.scan-cta{width:100%;background:var(--local);color:#000;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;padding:14px;border-radius:var(--r);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s}
+.scan-cta{
+  width:100%;background:var(--local);color:#000;
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  padding:14px;min-height:44px;border-radius:var(--r);border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:opacity .2s;
+  box-shadow:0 8px 24px rgba(61,203,127,.3);
+}
 .scan-cta:active{opacity:.8}
 .success-card{text-align:center;padding:8px 0}
 .success-icon{font-size:52px;margin-bottom:12px;animation:bounceIn .5s cubic-bezier(.34,1.56,.64,1) both}
@@ -195,93 +686,440 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
 .success-pts{font-family:'DM Mono',monospace;font-size:28px;font-weight:500;color:var(--txt1);margin-bottom:16px}
 .local-reward-pill{background:var(--local-dim);border:1px solid var(--local);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--local);margin-bottom:20px;text-align:left}
 .success-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.s-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;padding:13px;border-radius:var(--rs);cursor:pointer;text-transform:uppercase;letter-spacing:.06em;transition:background .2s}
-.s-btn:active{background:var(--bg2)}
+.s-btn{
+  background:var(--bg-surface);border:1px solid var(--border2);
+  color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;
+  padding:13px;min-height:44px;border-radius:var(--rs);cursor:pointer;
+  text-transform:uppercase;letter-spacing:.06em;transition:background .2s;
+}
+.s-btn:active{background:var(--bg-surface-hover)}
 .s-btn.gold{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
 
-/* ── player ── */
-#view-player{overflow:hidden}
-.player-hero{position:relative;height:280px;flex-shrink:0}
-.player-hero img{width:100%;height:100%;object-fit:cover;opacity:.75}
-.player-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,var(--bg1) 0%,rgba(8,9,10,.5) 60%,transparent 100%)}
+/* ── AUDIO PLAYER ── */
+#view-player{overflow:hidden;background:var(--bg0)}
+.player-hero{position:relative;height:220px;flex-shrink:0;overflow:hidden}
+.player-hero img{width:100%;height:100%;object-fit:cover;opacity:.7}
+.player-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,var(--bg0) 0%,rgba(7,8,10,.4) 60%,transparent 100%)}
+.camera-flash{position:absolute;inset:0;background:#fff;z-index:50;opacity:0;pointer-events:none;transition:opacity .15s ease-out}
+.camera-scan-line{position:absolute;left:0;right:0;height:2px;background:var(--gemini1);box-shadow:0 0 20px 4px var(--gemini1);z-index:40;display:none}
 .player-hero-info{position:absolute;bottom:0;left:0;right:0;padding:20px 22px}
-.player-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.15);color:#fff;padding:3px 8px;border-radius:4px;margin-bottom:10px;backdrop-filter:blur(4px)}
-.player-title{font-family:'Playfair Display',serif;font-size:26px;color:#fff;line-height:1.2}
-.player-controls{background:var(--bg2);border-bottom:1px solid var(--border);padding:20px 22px;flex-shrink:0}
-.player-progress{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.player-tag{
+  display:inline-block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--gemini1),var(--gemini2),var(--gemini3));
+  color:#fff;padding:4px 10px;border-radius:20px;margin-bottom:8px;
+  box-shadow:0 4px 12px rgba(155,114,203,.3);
+}
+.player-title{font-family:'Playfair Display',serif;font-size:24px;color:#fff;line-height:1.2}
+.gemini-init{padding:24px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;overflow:hidden}
+.gemini-init-icon{font-size:42px;margin-bottom:16px;background:linear-gradient(135deg,var(--gemini1),var(--gemini2),var(--gemini3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.gemini-init h3{font-size:18px;font-weight:600;color:var(--txt1);margin-bottom:12px}
+.gemini-init p{font-size:13px;color:var(--txt2);line-height:1.6;margin-bottom:28px}
+.btn-gemini{
+  background:linear-gradient(135deg,var(--gemini1),var(--gemini2),var(--gemini3));
+  color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  padding:16px 24px;border-radius:30px;border:none;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;
+  box-shadow:0 10px 24px rgba(155,114,203,.35);transition:transform .2s;
+}
+.btn-gemini:active{transform:scale(.96)}
+.gemini-loading{padding:40px 20px;text-align:center;display:none;flex-direction:column;align-items:center;justify-content:center;flex:1}
+.gemini-spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.08);border-top-color:var(--gemini2);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gemini-loading p{font-family:'DM Mono',monospace;font-size:12px;color:var(--txt2);background:linear-gradient(90deg,var(--gemini1),var(--gemini2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:pulseTxt 1.5s infinite}
+@keyframes pulseTxt{0%,100%{opacity:.6}50%{opacity:1}}
+.gemini-result{display:none;flex-direction:column;flex:1;overflow:hidden}
+.player-controls{
+  background:rgba(10,9,8,.8);
+  border-bottom:1px solid var(--border);
+  padding:16px 22px;flex-shrink:0;
+  backdrop-filter:var(--blur-sm);
+}
+.player-now-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gemini2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.player-progress{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .prog-time{font-family:'DM Mono',monospace;font-size:11px;color:var(--txt2);min-width:36px}
-.prog-track{flex:1;height:3px;background:var(--bg3);border-radius:2px;position:relative;cursor:pointer}
-.prog-fill{height:100%;background:var(--gold);border-radius:2px;width:0%;transition:width .8s linear}
-.prog-dot{width:12px;height:12px;background:var(--gold);border-radius:50%;position:absolute;top:50%;transform:translateY(-50%) translateX(-50%);transition:left .8s linear;cursor:grab}
-.player-btns{display:flex;align-items:center;justify-content:center;gap:32px}
-.p-btn{background:none;border:none;color:var(--txt2);cursor:pointer;display:flex;align-items:center;transition:color .2s}
+.prog-track{flex:1;height:4px;background:var(--bg-surface-hover);border-radius:2px;position:relative;cursor:pointer}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gemini1),var(--gemini2));border-radius:2px;width:0%}
+.prog-dot{width:14px;height:14px;background:var(--gemini2);border-radius:50%;position:absolute;top:50%;transform:translateY(-50%) translateX(-50%);cursor:grab;box-shadow:0 0 12px rgba(155,114,203,.6)}
+.player-btns{display:flex;align-items:center;justify-content:center;gap:28px}
+.p-btn{background:none;border:none;color:var(--txt2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .2s;padding:6px;min-width:44px;min-height:44px}
 .p-btn:hover{color:var(--txt1)}
-.p-play{width:60px;height:60px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#000;cursor:pointer;border:none;transition:transform .15s,box-shadow .2s;box-shadow:0 0 0 0 rgba(201,168,76,.4)}
+.p-play{width:52px;height:52px;background:linear-gradient(135deg,var(--gemini1),var(--gemini2));border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;border:none;transition:transform .15s,box-shadow .2s}
 .p-play:active{transform:scale(.95)}
-.p-play.playing{animation:playPulse 2s infinite}
-@keyframes playPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,.4)}50%{box-shadow:0 0 0 12px rgba(201,168,76,0)}}
-.player-body{padding:20px 22px;flex:1;overflow-y:auto}
-.transcript{font-size:13px;color:var(--txt2);line-height:1.8;font-weight:300;text-align:justify}
+.p-play.playing{animation:playPulseGemini 2s infinite}
+@keyframes playPulseGemini{0%,100%{box-shadow:0 0 0 0 rgba(155,114,203,.4)}50%{box-shadow:0 0 0 12px rgba(155,114,203,0)}}
+.player-body{padding:16px 22px 40px;flex:1;overflow-y:auto}
+.transcript-box{
+  background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:20px;
+}
+.transcript-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gemini2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.transcript{font-size:13px;color:var(--txt1);line-height:1.7;font-weight:300}
+.qa-title{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--txt3);margin-bottom:12px}
+.qa-list{display:flex;flex-direction:column;gap:8px}
+.qa-btn{
+  background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:var(--rs);padding:14px 16px;color:var(--txt1);font-size:13px;text-align:left;
+  font-family:'DM Sans',sans-serif;cursor:pointer;
+  transition:all .2s;display:flex;align-items:flex-start;gap:10px;min-height:44px;
+}
+.qa-btn:active{background:var(--bg-surface-hover);border-color:var(--gemini2)}
+.qa-icon{color:var(--gemini2);font-size:14px;margin-top:2px}
 
-/* ── leaderboard ── */
+/* ── NATIONAL GALLERY ── */
+#view-gallery{padding:0;gap:0;background:var(--bg0)}
+.gallery-hero{position:relative;height:160px;flex-shrink:0;overflow:hidden}
+.gallery-hero-img{width:100%;height:100%;object-fit:cover;opacity:.45}
+.gallery-hero-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 15%,var(--bg0) 100%)}
+.gallery-hero-info{position:absolute;bottom:0;left:0;right:0;padding:16px 20px}
+.gallery-hero-badge{
+  display:inline-block;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--gallery1),var(--gallery2));
+  color:#fff;padding:3px 10px;border-radius:6px;margin-bottom:6px;
+}
+.gallery-hero-title{font-family:'Playfair Display',serif;font-size:22px;color:#fff;line-height:1.2}
+.gallery-hero-sub{font-size:11px;color:rgba(255,255,255,.5);margin-top:3px}
+.gallery-rooms{padding:16px 20px 24px;flex:1;overflow-y:auto}
+.gallery-room-title{
+  font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--gallery2);border-left:2px solid var(--gallery2);
+  padding-left:10px;margin-bottom:14px;margin-top:4px;
+}
+.artwork-card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;
+  transition:border-color .25s,background .2s,transform .2s;
+}
+.artwork-card:active{background:var(--bg-surface-hover);border-color:rgba(196,152,42,.4);transform:scale(.98)}
+.artwork-thumb{width:64px;height:64px;border-radius:var(--rs);overflow:hidden;flex-shrink:0;border:1px solid var(--border)}
+.artwork-thumb img{width:100%;height:100%;object-fit:cover}
+.artwork-info{flex:1}
+.artwork-badge{
+  display:inline-flex;align-items:center;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 7px;border-radius:4px;margin-bottom:5px;
+  background:linear-gradient(90deg,var(--gallery1),var(--gallery2));color:#fff;
+}
+.artwork-title{font-family:'Playfair Display',serif;font-size:15px;color:var(--txt1);margin-bottom:2px;line-height:1.3}
+.artwork-artist{font-size:11px;color:var(--txt2)}
+.artwork-year{font-family:'DM Mono',monospace;font-size:10px;color:var(--txt3);margin-top:2px}
+.artwork-arrow{color:var(--txt3);flex-shrink:0}
+
+/* ── GALLERY SCAN ── */
+#view-gallery-scan{align-items:center;justify-content:center;position:relative;background:#000}
+.gallery-scan-bg{position:absolute;inset:0;background:url('https://picsum.photos/id/1047/400/800') center/cover no-repeat;opacity:.2;filter:blur(3px) saturate(.5)}
+.gallery-scan-frame{position:relative;z-index:10;width:280px;height:220px;border-radius:12px;overflow:hidden}
+.scan-corner{position:absolute;width:24px;height:24px;border-color:var(--gallery2);border-style:solid;z-index:11}
+.scan-corner.tl{top:0;left:0;border-width:2px 0 0 2px;border-radius:4px 0 0 0}
+.scan-corner.tr{top:0;right:0;border-width:2px 2px 0 0;border-radius:0 4px 0 0}
+.scan-corner.bl{bottom:0;left:0;border-width:0 0 2px 2px;border-radius:0 0 0 4px}
+.scan-corner.br{bottom:0;right:0;border-width:0 2px 2px 0;border-radius:0 0 4px 0}
+.gallery-scan-sweeper{position:absolute;left:0;right:0;height:2px;background:var(--gallery2);box-shadow:0 0 12px 3px rgba(196,152,42,.6);animation:gallerySweep 1.8s ease-in-out infinite;z-index:12}
+@keyframes gallerySweep{0%{top:0%}50%{top:calc(100% - 2px)}100%{top:0%}}
+.gallery-scan-center{position:absolute;inset:0;background:url('https://picsum.photos/id/1047/280/220') center/cover;opacity:.35}
+.gallery-scan-info{position:relative;z-index:10;text-align:center;margin-top:24px;padding:0 20px}
+.gallery-scan-status{font-family:'DM Mono',monospace;font-size:12px;color:var(--gallery2);letter-spacing:.1em;margin-bottom:6px}
+.gallery-scan-hint{font-size:12px;color:var(--txt3)}
+.gallery-scan-panel{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(to bottom,transparent,var(--bg0) 30%);
+  padding:20px;z-index:20;display:none;
+  animation:slideUpPanel .4s cubic-bezier(0.16,1,0.3,1) both;
+}
+.gallery-scan-panel.show{display:block}
+
+/* ── GALLERY ARTWORK DETAIL ── */
+#view-artwork{overflow:hidden;background:var(--bg0)}
+.artwork-hero{position:relative;height:240px;flex-shrink:0;overflow:hidden}
+.artwork-hero img{width:100%;height:100%;object-fit:cover;opacity:.8}
+.artwork-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,var(--bg0) 0%,rgba(7,8,10,.3) 70%,transparent 100%)}
+.artwork-hero-info{position:absolute;bottom:0;left:0;right:0;padding:18px 22px}
+.artwork-tag{
+  display:inline-block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  background:linear-gradient(90deg,var(--gallery1),var(--gallery2));color:#fff;
+  padding:4px 10px;border-radius:20px;margin-bottom:6px;
+}
+.artwork-hero-title{font-family:'Playfair Display',serif;font-size:24px;color:#fff;line-height:1.2;margin-bottom:2px}
+.artwork-hero-artist{font-size:12px;color:rgba(255,255,255,.55)}
+.artwork-loading{padding:40px 20px;text-align:center;display:none;flex-direction:column;align-items:center;justify-content:center;flex:1}
+.gallery-spinner{width:44px;height:44px;border:3px solid rgba(255,255,255,.07);border-top-color:var(--gallery2);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:20px}
+.artwork-loading-steps{display:flex;flex-direction:column;gap:10px;width:100%;max-width:260px}
+.loading-step{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--txt3);transition:color .4s}
+.loading-step.active{color:var(--gallery2)}.loading-step.done{color:var(--local)}
+.loading-step-icon{width:18px;height:18px;border-radius:50%;background:var(--bg-surface);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;transition:background .4s}
+.loading-step.active .loading-step-icon{background:var(--gallery1)}
+.loading-step.done .loading-step-icon{background:var(--local-dim)}
+.artwork-result{display:none;flex-direction:column;flex:1;overflow:hidden}
+.artwork-analysis-bar{
+  background:rgba(10,9,8,.8);
+  border-bottom:1px solid var(--border);
+  padding:14px 20px;flex-shrink:0;
+  display:flex;gap:10px;overflow-x:auto;
+  backdrop-filter:var(--blur-sm);
+}
+.analysis-pill{
+  flex-shrink:0;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  padding:5px 12px;border-radius:20px;border:1px solid;cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.analysis-pill.active-pill{background:linear-gradient(90deg,var(--gallery1),var(--gallery2));border-color:transparent;color:#fff}
+.analysis-pill:not(.active-pill){background:var(--bg-surface);border-color:var(--border);color:var(--txt2)}
+.artwork-body{padding:18px 20px 40px;flex:1;overflow-y:auto}
+.artwork-meta-row{display:flex;gap:10px;margin-bottom:16px}
+.artwork-meta-chip{
+  flex:1;background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:var(--rs);padding:10px 12px;text-align:center;
+}
+.meta-chip-label{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:3px}
+.meta-chip-val{font-size:13px;font-weight:600;color:var(--txt1)}
+.insight-box{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.insight-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gallery2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.insight-txt{font-size:13px;color:var(--txt1);line-height:1.7;font-weight:300}
+.deep-q-title{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--txt3);margin-bottom:12px}
+.deep-q-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.deep-q-btn{
+  background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:var(--rs);padding:13px 15px;color:var(--txt1);font-size:12px;text-align:left;
+  font-family:'DM Sans',sans-serif;cursor:pointer;
+  transition:all .2s;display:flex;align-items:flex-start;gap:10px;
+}
+.deep-q-btn:active{background:var(--bg-surface-hover);border-color:var(--gallery2)}
+.deep-q-icon{color:var(--gallery2);font-size:14px;flex-shrink:0;margin-top:1px}
+.visitor-flow{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px}
+.flow-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);margin-bottom:12px}
+.flow-steps{display:flex;flex-direction:column;gap:0}
+.flow-step{display:flex;gap:12px;padding:10px 0;position:relative}
+.flow-step:not(:last-child)::after{content:'';position:absolute;left:17px;top:38px;bottom:-10px;width:2px;background:var(--border)}
+.flow-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;border:1px solid var(--border);background:var(--bg-surface);z-index:1}
+.flow-icon.active-flow{background:linear-gradient(135deg,var(--gallery1),var(--gallery2));border-color:transparent}
+.flow-text{flex:1;padding-top:6px}
+.flow-text-title{font-size:13px;font-weight:600;color:var(--txt1);margin-bottom:2px}
+.flow-text-sub{font-size:11px;color:var(--txt2)}
+.save-to-wallet-btn{
+  width:100%;
+  background:linear-gradient(135deg,var(--gallery1),var(--gallery2));
+  color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:14px;min-height:44px;border-radius:var(--r);border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:opacity .2s;margin-bottom:8px;
+  box-shadow:0 8px 24px rgba(139,105,20,.35);
+}
+.save-to-wallet-btn:active{opacity:.8}
+.voice-narr-btn{
+  width:100%;background:var(--bg-surface);border:1px solid var(--border2);
+  color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:14px;min-height:44px;border-radius:var(--r);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s;
+}
+.voice-narr-btn:active{background:var(--bg-surface-hover)}
+.wallet-saved-badge{
+  background:var(--local-dim);border:1px solid var(--local);
+  border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--local);
+  display:none;align-items:center;gap:8px;margin-top:8px;
+}
+.wallet-saved-badge.show{display:flex}
+
+/* ── LEADERBOARD ── */
 #view-leaderboard{padding:24px 20px;gap:0}
 .lb-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--txt1);text-align:center;margin-bottom:6px}
 .lb-sub{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--txt3);text-align:center;margin-bottom:20px}
-.my-score-card{background:var(--gold);border-radius:var(--r);padding:18px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.my-score-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(0,0,0,.5);margin-bottom:4px}
-.my-score-val{font-family:'DM Mono',monospace;font-size:26px;font-weight:500;color:#000}
+.my-score-card{
+  background:linear-gradient(135deg,var(--gold-dim),rgba(0,0,0,0));
+  border:1px solid var(--border-gold);
+  border-radius:var(--r);padding:18px 20px;
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:20px;
+  box-shadow:0 8px 32px var(--gold-glow);
+}
+.my-score-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(201,168,76,.55);margin-bottom:4px}
+.my-score-val{font-family:'DM Mono',monospace;font-size:26px;font-weight:500;color:var(--gold)}
 .lb-list{display:flex;flex-direction:column;gap:8px;padding-bottom:20px}
-.lb-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rs);padding:13px 16px;display:flex;align-items:center;gap:14px;transition:border-color .2s}
-.lb-row.me{background:var(--bg3);border-color:var(--border2);border-left:3px solid var(--gold)}
+.lb-row{
+  background:var(--bg-surface);border:1px solid var(--border);
+  border-radius:var(--rs);padding:13px 16px;
+  display:flex;align-items:center;gap:14px;transition:border-color .2s;
+}
+.lb-row.me{background:rgba(201,168,76,.06);border-color:var(--border-gold);border-left:3px solid var(--gold)}
 .lb-medal{width:24px;text-align:center;font-size:14px;flex-shrink:0}
 .lb-name{flex:1;font-size:14px;font-weight:500;color:var(--txt2)}
 .lb-row.me .lb-name{color:var(--txt1)}
 .lb-score{font-family:'DM Mono',monospace;font-size:13px;color:var(--txt2)}
 .lb-row.gold-rank .lb-score{color:var(--gold)}
 
-/* ── rewards ── */
+/* ── REWARDS / WALLET ── */
 #view-rewards{padding:24px 20px;gap:0}
 .rw-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--txt1);text-align:center;margin-bottom:6px}
 .rw-sub{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--txt3);text-align:center;margin-bottom:20px}
-.wallet-empty{border:1.5px dashed var(--border);border-radius:20px;padding:32px;text-align:center;margin-top:16px}
-.wallet-empty-icon{font-size:36px;opacity:.4;margin-bottom:12px}
+.wallet-empty{
+  border:1.5px dashed var(--border2);border-radius:22px;
+  padding:32px;text-align:center;margin-top:16px;
+  background:var(--bg-surface);
+}
+.wallet-empty-icon{font-size:36px;opacity:.35;margin-bottom:12px}
 .wallet-empty-title{font-size:14px;font-weight:600;color:var(--txt2);margin-bottom:6px}
 .wallet-empty-desc{font-size:12px;color:var(--txt3);line-height:1.6}
-.coupon-card{border-radius:var(--r);border:1px solid;padding:18px;margin-bottom:12px;position:relative;overflow:hidden;animation:fadeUp .3s ease both}
-.coupon-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px}
-.coupon-card.local-coupon{border-color:rgba(61,203,127,.4);background:var(--local-dim)}
+.coupon-card{
+  border-radius:var(--r);border:1px solid;
+  padding:18px;margin-bottom:12px;position:relative;overflow:hidden;
+  animation:fadeUp .3s ease both;
+  background:var(--bg-surface);
+}
+.coupon-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px}
+.coupon-card.local-coupon{border-color:rgba(61,203,127,.25);box-shadow:0 4px 20px rgba(61,203,127,.06)}
 .coupon-card.local-coupon::before{background:var(--local)}
-.coupon-card.gold-coupon{border-color:rgba(201,168,76,.4);background:var(--gold-dim)}
+.coupon-card.gold-coupon{border-color:var(--border-gold);box-shadow:0 4px 20px var(--gold-glow)}
 .coupon-card.gold-coupon::before{background:var(--gold)}
-.coupon-tag{position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px}
+.coupon-card.gallery-coupon{border-color:rgba(196,152,42,.25);box-shadow:0 4px 20px rgba(139,105,20,.08)}
+.coupon-card.gallery-coupon::before{background:var(--gallery2)}
+.coupon-tag{position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px}
 .coupon-card.local-coupon .coupon-tag{background:var(--local-dim);color:var(--local)}
 .coupon-card.gold-coupon .coupon-tag{background:var(--gold-dim);color:var(--gold)}
+.coupon-card.gallery-coupon .coupon-tag{background:rgba(196,152,42,.15);color:var(--gallery2)}
 .coupon-from{font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
 .coupon-card.local-coupon .coupon-from{color:var(--local)}
 .coupon-card.gold-coupon .coupon-from{color:var(--gold)}
+.coupon-card.gallery-coupon .coupon-from{color:var(--gallery2)}
 .coupon-name{font-size:16px;font-weight:600;color:var(--txt1);margin-bottom:14px;padding-right:60px}
-.coupon-btn{background:rgba(0,0,0,.3);border:none;color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;padding:10px 16px;border-radius:var(--rs);cursor:pointer;text-transform:uppercase;letter-spacing:.06em;transition:background .2s}
-.coupon-btn:active{background:rgba(0,0,0,.5)}
+.coupon-btn{
+  background:rgba(255,255,255,.06);border:none;
+  color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;
+  padding:10px 16px;min-height:44px;border-radius:var(--rs);cursor:pointer;
+  text-transform:uppercase;letter-spacing:.06em;transition:background .2s;
+}
+.coupon-btn:active{background:rgba(255,255,255,.1)}
+
+/* ── ART NOTE MODAL ── */
+.art-note-modal{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.9);
+  width:88%;max-height:82%;
+  background:rgba(8,7,6,.98);
+  border:1px solid var(--border-gold);
+  border-radius:22px;z-index:70;
+  display:none;flex-direction:column;overflow:hidden;
+  box-shadow:0 24px 64px rgba(0,0,0,.8);
+}
+.art-note-modal.show{display:flex;animation:popIn .26s cubic-bezier(.34,1.56,.64,1) both}
+.art-note-hero{position:relative;height:130px;flex-shrink:0;overflow:hidden}
+.art-note-hero img{width:100%;height:100%;object-fit:cover;opacity:.65}
+.art-note-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(8,7,6,1) 0%,rgba(8,7,6,.2) 100%)}
+.art-note-hero-info{position:absolute;bottom:0;left:0;right:0;padding:12px 16px}
+.art-note-tag{display:inline-block;font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:linear-gradient(90deg,var(--gallery1),var(--gallery2));color:#fff;padding:3px 8px;border-radius:4px;margin-bottom:5px}
+.art-note-title{font-family:'Playfair Display',serif;font-size:17px;color:#fff;line-height:1.2}
+.art-note-artist{font-size:10px;color:rgba(255,255,255,.5);margin-top:2px}
+.art-note-body{padding:14px 16px;overflow-y:auto;flex:1}
+.art-note-saved-at{font-size:10px;color:var(--txt3);text-align:center;margin-bottom:12px}
+.art-note-row{display:flex;gap:8px;margin-bottom:12px}
+.art-note-chip{flex:1;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--rs);padding:8px 10px;text-align:center}
+.art-note-chip-label{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:2px}
+.art-note-chip-val{font-size:11px;font-weight:600;color:var(--txt1)}
+.art-note-section{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.art-note-section-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gallery2);margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.art-note-section-txt{font-size:12px;color:var(--txt1);line-height:1.65;font-weight:300}
+.art-note-close{
+  width:calc(100% - 32px);margin:0 16px 14px;
+  background:var(--bg-surface-hover);border:1px solid var(--border2);
+  color:var(--txt1);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;
+  padding:12px;border-radius:var(--r);cursor:pointer;transition:background .2s;flex-shrink:0;
+}
+.art-note-close:active{background:rgba(255,255,255,.1)}
+
+/* ── LEAFLET MARKERS ── */
+.lf-user-pin{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #4d9cff;box-shadow:0 0 0 4px rgba(77,156,255,.25),0 2px 8px rgba(0,0,0,.5);position:relative}
+.lf-user-pin::after{content:'';position:absolute;inset:-8px;border-radius:50%;background:rgba(77,156,255,.15);animation:userPing 2s ease-out infinite}
+@keyframes userPing{0%{transform:scale(.8);opacity:.8}70%{transform:scale(2);opacity:0}100%{transform:scale(2);opacity:0}}
+.lf-quest-pin,.lf-local-pin,.lf-audio-pin{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:transform .2s;position:relative}
+.lf-quest-pin::before,.lf-local-pin::before,.lf-audio-pin::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:1.5px solid currentColor;opacity:.28}
+.lf-quest-pin{background:rgba(232,82,58,.16);border:2px solid var(--quest);color:var(--quest);box-shadow:0 4px 18px rgba(232,82,58,.2)}
+.lf-local-pin{background:rgba(61,203,127,.16);border:2px solid var(--local);color:var(--local);box-shadow:0 4px 18px rgba(61,203,127,.18)}
+.lf-audio-pin{background:rgba(201,168,76,.16);border:2px solid var(--gold);color:var(--gold);box-shadow:0 4px 18px rgba(201,168,76,.18)}
+@keyframes markerGlow{0%{box-shadow:0 0 0 0 rgba(232,82,58,.7),0 4px 14px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 10px rgba(232,82,58,.0),0 4px 14px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 0 rgba(232,82,58,.7),0 4px 14px rgba(0,0,0,.4)}}
+@keyframes markerGlowGreen{0%{box-shadow:0 0 0 0 rgba(61,203,127,.7),0 4px 14px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 10px rgba(61,203,127,.0),0 4px 14px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 0 rgba(61,203,127,.7),0 4px 14px rgba(0,0,0,.4)}}
+@keyframes markerGlowGold{0%{box-shadow:0 0 0 0 rgba(201,168,76,.7),0 4px 14px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 10px rgba(201,168,76,.0),0 4px 14px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 0 rgba(201,168,76,.7),0 4px 14px rgba(0,0,0,.4)}}
+.lf-quest-pin.near{animation:markerGlow 1.4s ease-in-out infinite;background:rgba(232,82,58,.3)}
+.lf-local-pin.near{animation:markerGlowGreen 1.4s ease-in-out infinite;background:rgba(61,203,127,.3)}
+.lf-audio-pin.near{animation:markerGlowGold 1.4s ease-in-out infinite;background:rgba(201,168,76,.3)}
+
+/* Leaflet popup */
+.lf-popup .leaflet-popup-content-wrapper{background:rgba(8,7,6,.97);border:1px solid var(--border2);border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.04);padding:0;overflow:hidden;backdrop-filter:blur(16px)}
+.lf-popup .leaflet-popup-content{margin:0;min-width:180px}
+.lf-popup .leaflet-popup-tip-container{margin-top:-1px}
+.lf-popup .leaflet-popup-tip{background:rgba(8,7,6,.97);box-shadow:none}
+.lf-popup .leaflet-popup-close-button{color:rgba(255,255,255,.35)!important;top:10px!important;right:12px!important;font-size:18px!important;line-height:1!important}
+.lf-popup .leaflet-popup-close-button:hover{color:#fff!important}
+.lf-popup-inner{padding:14px 16px}
+.lf-popup-tag{display:inline-block;font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-bottom:7px}
+.lf-popup-tag.quest-tag{background:rgba(232,82,58,.18);color:var(--quest)}
+.lf-popup-tag.local-tag{background:rgba(61,203,127,.18);color:var(--local)}
+.lf-popup-tag.audio-tag{background:rgba(201,168,76,.18);color:var(--gold)}
+.lf-popup-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:600;color:var(--txt1);line-height:1.3;margin-bottom:3px}
+.lf-popup-sub{font-size:11px;color:var(--txt3);line-height:1.4;margin-bottom:12px}
+.lf-popup-btn{display:block;width:100%;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;letter-spacing:.04em;transition:opacity .15s,transform .1s}
+.lf-popup-btn:active{opacity:.8;transform:scale(.98)}
+.lf-popup-btn.audio{background:rgba(201,168,76,.14);color:var(--gold);border:1px solid rgba(201,168,76,.28)}
+.lf-popup-btn.quest-btn{background:rgba(232,82,58,.14);color:var(--quest);border:1px solid rgba(232,82,58,.28)}
+.lf-popup-btn.local-btn{background:rgba(61,203,127,.14);color:var(--local);border:1px solid rgba(61,203,127,.28)}
+.leaflet-container{background:#0f0e0c!important}
 </style>
 </head>
 <body>
 <div class="phone">
+  <div class="overlay" id="overlay" onclick="closeModal();closeArtNoteModal();closeBarcodeModal()"></div>
 
-  <!-- overlay + modal -->
-  <div class="overlay" id="overlay" onclick="closeModal()"></div>
+  <!-- 오답 모달 -->
   <div class="modal" id="modal">
     <div class="modal-icon" id="modal-icon">⚠</div>
     <h3 id="modal-title">오답입니다</h3>
-    <p id="modal-msg">주변 건축물을 다시 관찰해보세요!</p>
+    <p id="modal-msg" style="font-size:13px;color:var(--txt2);margin:8px 0 20px;line-height:1.6">주변 건축물을 다시 관찰해보세요!</p>
     <button class="modal-btn" onclick="closeModal()">다시 시도하기</button>
+  </div>
+
+  <!-- 바코드 모달 -->
+  <div class="barcode-modal" id="barcode-modal">
+    <div style="font-size:28px;margin-bottom:10px" id="bc-emoji">🎟</div>
+    <div class="barcode-header" id="bc-title">갓 구운 스콘 1개 무료</div>
+    <div class="barcode-sub" id="bc-from">Arlington Tea Room</div>
+    <div class="barcode-wrap">
+      <div class="barcode-bars" id="bc-bars"></div>
+      <div class="barcode-number" id="bc-number">0000 0000 0000</div>
+    </div>
+    <div class="barcode-validity">
+      <span>✓</span>
+      <span id="bc-validity">오늘 만료</span>
+    </div>
+    <div style="font-size:11px;color:var(--txt3);margin-bottom:14px;line-height:1.5">직원에게 이 화면을 보여주세요.<br>1회 사용 후 자동 소멸됩니다.</div>
+    <button class="barcode-close" onclick="closeBarcodeModal()">닫기</button>
+  </div>
+
+  <!-- 아트 노트 모달 -->
+  <div class="art-note-modal" id="art-note-modal">
+    <div class="art-note-hero">
+      <img id="an-img" src="" alt="">
+      <div class="art-note-hero-overlay"></div>
+      <div class="art-note-hero-info">
+        <div class="art-note-tag">Art Note · Saved</div>
+        <div class="art-note-title" id="an-title">—</div>
+        <div class="art-note-artist" id="an-artist">—</div>
+      </div>
+    </div>
+    <div class="art-note-body">
+      <div class="art-note-saved-at" id="an-saved-at"></div>
+      <div class="art-note-row" id="an-chips"></div>
+      <div class="art-note-section">
+        <div class="art-note-section-lbl">✨ Gemini 분석 요약</div>
+        <div class="art-note-section-txt" id="an-overview"></div>
+      </div>
+      <div class="art-note-section">
+        <div class="art-note-section-lbl">🎨 기법</div>
+        <div class="art-note-section-txt" id="an-technique"></div>
+      </div>
+    </div>
+    <button class="art-note-close" onclick="closeArtNoteModal()">닫기</button>
   </div>
 
   <!-- header -->
   <div class="hdr">
     <div class="hdr-left">
-      <button class="hdr-btn" id="hdr-left-btn" onclick="hdrLeft()">
+      <button class="hdr-btn" id="hdr-left-btn" onclick="toggleMenu()">
         <svg id="icon-menu" width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
-        <svg id="icon-back" width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
       </button>
     </div>
     <div class="hdr-title" id="hdr-title">All Tours</div>
@@ -293,9 +1131,7 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
     </div>
   </div>
 
-  <!-- content -->
   <div class="content">
-
     <!-- home -->
     <div class="view active" id="view-home" style="padding:24px 20px">
       <div class="home-eyebrow">Independent Tours</div>
@@ -304,9 +1140,18 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
         <img class="tour-img" src="https://picsum.photos/id/1018/800/600" alt="">
         <div class="tour-overlay"></div>
         <div class="tour-info">
-          <div class="tour-badge">Best Gamified</div>
+          <div class="tour-badge" style="background:linear-gradient(90deg, var(--gemini1), var(--gemini2));color:#fff">Gemini AI + AR</div>
           <div class="tour-name">Cotswolds Hidden Quest</div>
-          <div class="tour-sub">5 Spots · AR Mission & Local Rewards</div>
+          <div class="tour-sub">5 Spots · AI Guide &amp; Local Rewards</div>
+        </div>
+      </div>
+      <div class="tour-card featured" onclick="openGallery()" style="margin-bottom:14px;border-color:rgba(196,152,42,.4)">
+        <img class="tour-img" src="https://picsum.photos/id/1060/800/600" alt="" style="opacity:.7">
+        <div class="tour-overlay"></div>
+        <div class="tour-info">
+          <div class="tour-badge" style="background:linear-gradient(90deg,var(--gallery1),var(--gallery2));color:#fff">AI Artwork Scanner</div>
+          <div class="tour-name">National Gallery</div>
+          <div class="tour-sub">28 Masterworks · Gemini Visual AI Guide</div>
         </div>
       </div>
       <div class="tour-card locked">
@@ -317,7 +1162,7 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
           <div class="coming-pill">Coming Soon</div>
         </div>
       </div>
-      <div class="tour-card locked">
+      <div class="tour-card locked" style="margin-bottom:24px">
         <img class="tour-img" src="https://picsum.photos/id/1040/800/600" alt="" style="filter:grayscale(1)">
         <div class="tour-overlay"></div>
         <div class="tour-locked-inner">
@@ -329,32 +1174,37 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
 
     <!-- tour list -->
     <div class="view" id="view-tour" style="padding:24px 20px">
-      <div class="list-eyebrow">Gamified Audio Tour</div>
+      <div class="list-eyebrow">AI Audio &amp; AR Tour</div>
       <h2 class="list-title">Cotswolds<br>Hidden Quest</h2>
-      <p class="list-desc">가이드의 오디오 해설을 들으며 숨겨진 스폿을 탐색하세요.<br>돌발 퀘스트와 로컬 미션을 완료하면 특별 리워드가 지급됩니다.</p>
+      <p class="list-desc">Gemini AI의 실시간 시각 분석 해설을 경험하며 숨겨진 스폿을 탐색하세요. 돌발 퀘스트를 완료하면 특별 리워드가 지급됩니다.</p>
       <div id="spot-list"></div>
     </div>
 
     <!-- map -->
-    <div class="view" id="view-map">
-      <div class="map-bg"></div>
-      <div class="map-grid"></div>
-      <!-- roads -->
-      <div class="map-road" style="top:45%;left:0;right:0;height:8px;transform:translateY(-50%);opacity:.6"></div>
-      <div class="map-road" style="top:0;bottom:0;left:38%;width:6px;opacity:.4"></div>
-      <div class="map-road" style="top:0;bottom:0;left:65%;width:4px;opacity:.3"></div>
-      <div class="map-road" style="top:28%;left:0;right:0;height:4px;opacity:.3"></div>
-      <div class="map-road" style="top:70%;left:0;right:0;height:4px;opacity:.3"></div>
-      <!-- labels -->
-      <div class="map-label" style="top:18%;left:12%">Arlington Row</div>
-      <div class="map-label" style="top:33%;left:55%">Rack Isle</div>
-      <div class="map-label" style="top:66%;left:48%">Tea Room</div>
-      <!-- user -->
-      <div class="user-dot" style="top:48%;left:42%;transform:translate(-50%,-50%)">
-        <div style="position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(79,163,255,.3);animation:fadeIn 2s infinite alternate"></div>
+    <div class="view" id="view-map" style="position:relative;overflow:hidden;padding-bottom:0 !important">
+      <div id="leaflet-map" style="position:absolute;inset:0;z-index:1"></div>
+      <div class="map-gps-radius-layer">
+        <svg class="gps-radius-svg" id="gps-radius-svg" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
-      <div id="map-markers"></div>
-      <!-- guide toast -->
+      <div class="proximity-banner" id="proximity-banner">
+        <div class="proximity-card" id="proximity-card">
+          <div class="prox-icon-wrap">
+            <div class="prox-ring"></div>
+            <div class="prox-ring"></div>
+            <div class="prox-ring"></div>
+            <div class="prox-icon" id="prox-icon">🎯</div>
+          </div>
+          <div class="prox-info">
+            <div class="prox-dist" id="prox-dist">12m 이내</div>
+            <div class="prox-title" id="prox-title">스팟 발견!</div>
+            <div class="prox-sub" id="prox-sub">QR 코드를 스캔하세요</div>
+          </div>
+          <button class="prox-qr-btn" id="prox-qr-btn" onclick="openQrScan()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:inline;vertical-align:middle;margin-right:3px"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            QR 스캔
+          </button>
+        </div>
+      </div>
       <div class="map-guide" id="map-guide">
         <div class="guide-icon">🧭</div>
         <div class="guide-text" id="guide-text">AR 탐색 모드로 이동하세요</div>
@@ -365,17 +1215,122 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
       </button>
     </div>
 
-    <!-- ar scan -->
+    <!-- QR SCAN VIEW -->
+    <div class="view" id="view-qr-scan" style="padding-bottom:0 !important">
+      <div class="qr-bg"><div class="qr-bg-grad"></div><div class="qr-bg-grid"></div></div>
+      <div class="qr-spot-hdr">
+        <div style="flex:1">
+          <div class="qr-spot-type" id="qr-spot-type">Quest Spot</div>
+          <div class="qr-spot-name" id="qr-spot-name">건축 양식의 비밀</div>
+          <div class="qr-spot-sub" id="qr-spot-sub">현장 관찰 퀴즈 — 스캔하여 입장</div>
+        </div>
+        <div class="qr-spot-dist-chip">
+          <div class="qr-spot-dist-val" id="qr-dist-val">8m</div>
+          <div class="qr-spot-dist-lbl">거리</div>
+        </div>
+      </div>
+      <div class="qr-viewfinder-wrap">
+        <div class="qr-viewfinder">
+          <div class="qr-corner tl"></div><div class="qr-corner tr"></div>
+          <div class="qr-corner bl"></div><div class="qr-corner br"></div>
+          <div class="qr-real-code" id="qr-real-code"></div>
+          <div class="qr-sweep"><div class="qr-sweep-line" id="qr-sweep-line"></div></div>
+          <div class="qr-success-flash" id="qr-success-flash"></div>
+        </div>
+        <div class="qr-status-row">
+          <div class="qr-status-dot" id="qr-status-dot"></div>
+          <div class="qr-status-txt" id="qr-status-txt">QR 코드를 프레임 안에 맞추세요</div>
+        </div>
+      </div>
+      <div class="qr-instructions">
+        <div class="qr-inst-row"><div class="qr-inst-num">1</div><div class="qr-inst-txt"><strong>현장의 QR 코드 안내판</strong>을 찾으세요</div></div>
+        <div class="qr-inst-row"><div class="qr-inst-num">2</div><div class="qr-inst-txt">카메라를 <strong>사각형 프레임</strong>에 맞추세요</div></div>
+        <div class="qr-inst-row"><div class="qr-inst-num">3</div><div class="qr-inst-txt">인식되면 <strong>AR 오브젝트가 출현</strong>합니다</div></div>
+      </div>
+      <button class="qr-simulate-btn" id="qr-simulate-btn" onclick="simulateQrScan()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 14h2v2h-2zM18 14h3M14 18h2M18 18h3M14 21h3M20 18v3"/></svg>
+        QR 코드 인식 시뮬레이션
+      </button>
+    </div>
+
+    <!-- AR OBJECT VIEW -->
+    <div class="view" id="view-ar-object" style="padding-bottom:0 !important">
+      <div class="ar-cam-bg">
+        <img class="ar-cam-img" id="ar-cam-img" src="https://picsum.photos/id/1044/400/820" alt="">
+        <div class="ar-cam-vignette"></div>
+      </div>
+      <div class="ar-grid"></div>
+      <div class="ar-hud">
+        <div class="ar-hud-corner tl"></div><div class="ar-hud-corner tr"></div>
+        <div class="ar-hud-corner bl"></div><div class="ar-hud-corner br"></div>
+      </div>
+      <div class="ar-gps-rings" id="ar-gps-rings">
+        <div class="ar-gps-ring quest-ring" id="ar-gps-r1"></div>
+        <div class="ar-gps-ring quest-ring" id="ar-gps-r2"></div>
+        <div class="ar-gps-ring quest-ring" id="ar-gps-r3"></div>
+        <div class="ar-gps-ring quest-ring" id="ar-gps-r4"></div>
+      </div>
+      <div class="ar-particles" id="ar-particles"></div>
+      <div class="ar-obj-label" id="ar-obj-label">
+        <div class="ar-obj-label-badge quest-badge" id="ar-obj-badge">Quest Detected</div>
+        <div class="ar-obj-label-name" id="ar-obj-label-name">건축 양식의 비밀</div>
+        <div class="ar-obj-label-dist" id="ar-obj-label-dist">📍 8m · GPS 반경 진입</div>
+      </div>
+      <div class="ar-object-stage" id="ar-object-stage">
+        <div class="ar-obj-scan" id="ar-obj-scan"></div>
+        <div class="ar-object" id="ar-object">
+          <svg id="ar-gem-svg" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+            <defs>
+              <radialGradient id="gemGrad" cx="35%" cy="30%">
+                <stop offset="0%" stop-color="#ff8a75"/>
+                <stop offset="60%" stop-color="#e8523a"/>
+                <stop offset="100%" stop-color="#8b1a08"/>
+              </radialGradient>
+              <radialGradient id="gemGlow" cx="50%" cy="50%">
+                <stop offset="0%" stop-color="rgba(232,82,58,.5)"/>
+                <stop offset="100%" stop-color="rgba(232,82,58,0)"/>
+              </radialGradient>
+              <filter id="gemBloom">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <ellipse cx="55" cy="55" rx="48" ry="48" fill="url(#gemGlow)" opacity=".7"/>
+            <polygon points="55,12 88,38 88,72 55,98 22,72 22,38" fill="url(#gemGrad)" filter="url(#gemBloom)"/>
+            <polygon points="55,12 88,38 55,45" fill="rgba(255,200,180,.35)"/>
+            <polygon points="55,12 22,38 55,45" fill="rgba(255,255,255,.15)"/>
+            <polygon points="22,38 55,45 22,72" fill="rgba(0,0,0,.2)"/>
+            <polygon points="88,38 55,45 88,72" fill="rgba(0,0,0,.15)"/>
+            <polygon points="55,98 22,72 55,45" fill="rgba(0,0,0,.3)"/>
+            <polygon points="55,98 88,72 55,45" fill="rgba(0,0,0,.2)"/>
+            <ellipse cx="44" cy="30" rx="8" ry="5" fill="rgba(255,255,255,.4)" transform="rotate(-20 44 30)"/>
+            <polygon points="55,38 62,52 55,58 48,52" fill="rgba(255,255,255,.3)"/>
+          </svg>
+        </div>
+        <div class="ar-object-shadow"></div>
+      </div>
+      <div class="ar-obj-panel" id="ar-obj-panel">
+        <div class="ar-obj-card">
+          <div class="ar-obj-card-inner">
+            <div class="ar-obj-card-icon quest-icon" id="ar-obj-card-icon">🎯</div>
+            <div>
+              <div class="ar-obj-card-type quest-type" id="ar-obj-card-type">AR Quest Unlocked</div>
+              <div class="ar-obj-card-title" id="ar-obj-card-title">건축 양식의 비밀</div>
+            </div>
+          </div>
+          <div class="ar-obj-card-desc" id="ar-obj-card-desc">GPS 반경 진입 확인 — AR 퀘스트 오브젝트가 출현했습니다. 미션을 수행하고 +100 PTS를 획득하세요!</div>
+          <button class="ar-obj-cta quest-cta" id="ar-obj-cta" onclick="startQuestFromAR()">⚡ 미션 시작하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ar scan (기존) -->
     <div class="view" id="view-ar-scan">
       <div class="ar-bg"></div>
       <div class="ar-center" id="ar-center">
         <div class="radar-wrap">
-          <div class="radar-ring"></div>
-          <div class="radar-ring"></div>
-          <div class="radar-ring"></div>
-          <div class="radar-cross"></div>
-          <div class="radar-sweep"></div>
-          <div class="radar-center"></div>
+          <div class="radar-ring"></div><div class="radar-ring"></div><div class="radar-ring"></div>
+          <div class="radar-cross"></div><div class="radar-sweep"></div><div class="radar-center"></div>
         </div>
         <div class="ar-status" id="ar-status">GPS 기반 주변 환경 탐색 중...</div>
       </div>
@@ -395,7 +1350,7 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
     </div>
 
     <!-- quest -->
-    <div class="view" id="view-quest" style="padding:24px 20px">
+    <div class="view" id="view-quest" style="padding:24px 20px;position:relative">
       <div class="quest-bg" id="quest-bg"></div>
       <div class="quest-content">
         <div class="quest-hdr">
@@ -413,35 +1368,141 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
       <div class="player-hero">
         <img id="p-img" src="" alt="">
         <div class="player-hero-overlay"></div>
+        <div class="camera-flash" id="camera-flash"></div>
+        <div class="camera-scan-line" id="camera-scan-line"></div>
         <div class="player-hero-info">
-          <div class="player-tag" id="p-tag">Audio</div>
+          <div class="player-tag" id="p-tag">Gemini AI Guide</div>
           <div class="player-title" id="p-title">Title</div>
         </div>
       </div>
-      <div class="player-controls">
-        <div class="player-progress">
-          <span class="prog-time" id="p-curr">00:00</span>
-          <div class="prog-track" id="prog-track">
-            <div class="prog-fill" id="prog-fill"></div>
-            <div class="prog-dot" id="prog-dot" style="left:0%"></div>
+      <div class="gemini-init" id="gemini-init">
+        <div class="gemini-init-icon">✨</div>
+        <h3>AI 시각 분석 가이드</h3>
+        <p>Gemini가 현재 스폿의 시각적 요소를 분석하여<br>맞춤형 해설과 질문을 생성합니다.</p>
+        <button class="btn-gemini" onclick="runGeminiAnalysis()">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+          스냅샷 촬영 및 분석
+        </button>
+      </div>
+      <div class="gemini-loading" id="gemini-loading">
+        <div class="gemini-spinner"></div>
+        <p>Gemini AI가 시각 요소를 분석 중입니다...</p>
+      </div>
+      <div class="gemini-result" id="gemini-result">
+        <div class="player-controls">
+          <div class="player-now-label">
+            <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 8l6 4-6 4V8z" fill="currentColor"/></svg>
+            <span id="p-now-title">AI 해설 재생 중</span>
           </div>
-          <span class="prog-time" style="text-align:right" id="p-total">02:15</span>
+          <div class="player-progress">
+            <span class="prog-time" id="p-curr">00:00</span>
+            <div class="prog-track" id="prog-track" onclick="seekAudio(event)">
+              <div class="prog-fill" id="prog-fill"></div>
+              <div class="prog-dot" id="prog-dot" style="left:0%"></div>
+            </div>
+            <span class="prog-time" style="text-align:right" id="p-total">02:15</span>
+          </div>
+          <div class="player-btns">
+            <button class="p-btn" onclick="rewindAudio()">
+              <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="9" y="16" font-size="5" fill="currentColor">15</text></svg>
+            </button>
+            <button class="p-play" id="p-play-btn" onclick="togglePlay()">
+              <svg id="p-play-icon" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="p-pause-icon" width="24" height="24" fill="currentColor" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button class="p-btn" onclick="forwardAudio()">
+              <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M18 13c0 3.31-2.69 6-6 6s-6-2.69-6-6 2.69-6 6-6v4l5-5-5-5v4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8h-2z"/><text x="9" y="16" font-size="5" fill="currentColor">15</text></svg>
+            </button>
+          </div>
         </div>
-        <div class="player-btns">
-          <button class="p-btn">
-            <svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20"><path d="M8.445 14.832A1 1 0 0010 14v-2.798l5.445 3.63A1 1 0 0017 14V6a1 1 0 00-1.555-.832L10 8.798V6a1 1 0 00-1.555-.832l-6 4a1 1 0 000 1.664l6 4z"/></svg>
-          </button>
-          <button class="p-play" id="p-play-btn" onclick="togglePlay()">
-            <svg id="p-play-icon" width="28" height="28" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
-            <svg id="p-pause-icon" width="28" height="28" fill="currentColor" viewBox="0 0 20 20" style="display:none"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-          </button>
-          <button class="p-btn">
-            <svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20"><path d="M11.555 14.832A1 1 0 0010 14v-2.798L4.555 14.832A1 1 0 013 14V6a1 1 0 011.555-.832L10 8.798V6a1 1 0 011.555-.832l6 4a1 1 0 010 1.664l-6 4z"/></svg>
-          </button>
+        <div class="player-body">
+          <div class="transcript-box">
+            <div class="transcript-lbl">✨ Gemini Transcript</div>
+            <p class="transcript" id="p-transcript"></p>
+          </div>
+          <div class="qa-title">AI가 생성한 심화 질문</div>
+          <div class="qa-list" id="p-qa-list"></div>
         </div>
       </div>
-      <div class="player-body">
-        <p class="transcript" id="p-transcript"></p>
+    </div>
+
+    <!-- NATIONAL GALLERY -->
+    <div class="view" id="view-gallery">
+      <div class="gallery-hero">
+        <img class="gallery-hero-img" src="https://picsum.photos/id/1060/800/400" alt="">
+        <div class="gallery-hero-overlay"></div>
+        <div class="gallery-hero-info">
+          <div class="gallery-hero-badge">AI Artwork Scanner</div>
+          <div class="gallery-hero-title">National Gallery</div>
+          <div class="gallery-hero-sub">Trafalgar Square, London · Room 1–46</div>
+        </div>
+      </div>
+      <button onclick="openGalleryScan()" style="display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--gallery1),var(--gallery2));border:none;border-radius:var(--r);padding:16px 20px;margin:12px 20px;width:calc(100% - 40px);cursor:pointer;transition:opacity .2s;min-height:44px">
+        <div style="width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📷</div>
+        <div style="text-align:left;flex:1">
+          <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:2px">작품 스캔하기</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.65)">카메라로 작품을 촬영하면 Gemini가 즉시 분석합니다</div>
+        </div>
+        <svg width="16" height="16" fill="none" stroke="rgba(255,255,255,.7)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <div class="gallery-rooms" id="gallery-rooms"></div>
+    </div>
+
+    <!-- Gallery artwork detail -->
+    <div class="view" id="view-artwork">
+      <div class="artwork-hero">
+        <img id="aw-img" src="" alt="">
+        <div class="artwork-hero-overlay"></div>
+        <div class="artwork-hero-info">
+          <div class="artwork-tag" id="aw-tag">Gemini AI Analysis</div>
+          <div class="artwork-hero-title" id="aw-title">Title</div>
+          <div class="artwork-hero-artist" id="aw-artist">Artist · Year</div>
+        </div>
+      </div>
+      <div class="artwork-loading" id="aw-loading">
+        <div class="gallery-spinner"></div>
+        <div class="artwork-loading-steps" id="aw-loading-steps">
+          <div class="loading-step" id="lstep-0"><div class="loading-step-icon">📷</div>이미지 캡처 완료</div>
+          <div class="loading-step" id="lstep-1"><div class="loading-step-icon">🔍</div>시각적 요소 분석 중</div>
+          <div class="loading-step" id="lstep-2"><div class="loading-step-icon">🎨</div>화풍 및 기법 식별 중</div>
+          <div class="loading-step" id="lstep-3"><div class="loading-step-icon">📚</div>역사적 맥락 조회 중</div>
+          <div class="loading-step" id="lstep-4"><div class="loading-step-icon">✨</div>맞춤형 해설 생성 중</div>
+        </div>
+      </div>
+      <div class="artwork-result" id="aw-result">
+        <div class="artwork-analysis-bar" id="aw-tabs"></div>
+        <div class="artwork-body" id="aw-body"></div>
+      </div>
+    </div>
+
+    <!-- Gallery scan -->
+    <div class="view" id="view-gallery-scan">
+      <div class="gallery-scan-bg"></div>
+      <div style="position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:0">
+        <div style="font-family:'Playfair Display',serif;font-size:13px;color:var(--gallery2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px">Gemini Vision Active</div>
+        <div class="gallery-scan-frame">
+          <div class="scan-corner tl"></div><div class="scan-corner tr"></div>
+          <div class="scan-corner bl"></div><div class="scan-corner br"></div>
+          <div class="gallery-scan-center"></div>
+          <div class="gallery-scan-sweeper"></div>
+        </div>
+        <div class="gallery-scan-info">
+          <div class="gallery-scan-status" id="gscan-status">작품을 프레임 안에 맞춰주세요</div>
+          <div class="gallery-scan-hint">카메라가 자동으로 작품을 인식합니다</div>
+        </div>
+      </div>
+      <div class="gallery-scan-panel" id="gscan-panel">
+        <div class="ar-card" style="border-color:rgba(196,152,42,.4)">
+          <div class="ar-card-hdr">
+            <div class="ar-card-icon" style="background:linear-gradient(135deg,var(--gallery1),var(--gallery2));font-size:18px">🎨</div>
+            <div>
+              <div class="ar-card-type" style="color:var(--gallery2)">Artwork Identified</div>
+              <div class="ar-card-title" id="gscan-title">작품 인식됨!</div>
+            </div>
+          </div>
+          <div class="ar-card-desc" id="gscan-desc">AI 해설을 불러오는 중...</div>
+          <button class="ar-cta" style="background:linear-gradient(135deg,var(--gallery1),var(--gallery2));color:#fff" onclick="openScannedArtwork()">AI 해설 바로 보기 →</button>
+        </div>
       </div>
     </div>
 
@@ -459,11 +1520,11 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
     <!-- rewards -->
     <div class="view" id="view-rewards" style="padding:24px 20px">
       <div class="rw-title">My Wallet</div>
-      <div class="rw-sub">Earned Coupons</div>
+      <div class="rw-sub">Earned Coupons &amp; Art Notes</div>
       <div class="wallet-empty" id="wallet-empty">
         <div class="wallet-empty-icon">🎟</div>
         <div class="wallet-empty-title">아직 획득한 리워드가 없습니다</div>
-        <div class="wallet-empty-desc">AR 탐색으로 로컬 제휴 스폿을 찾거나<br>타임어택 1위를 달성해보세요</div>
+        <div class="wallet-empty-desc">AR 탐색으로 로컬 제휴 스폿을 찾거나<br>내셔널 갤러리 AI 해설을 저장해보세요</div>
       </div>
       <div id="wallet-list"></div>
     </div>
@@ -477,19 +1538,19 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
         </button>
       </div>
       <div class="menu-body">
-        <div class="menu-item" onclick="toggleMenu();showView('home')">
-          모든 투어 코스 보기
-          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-        </div>
+        <div class="menu-item" onclick="toggleMenu();showView('home')">모든 투어 코스 보기<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></div>
+        <div class="menu-item highlight" onclick="toggleMenu();openGallery()">🎨 National Gallery AI Guide<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></div>
         <div class="menu-item" onclick="toggleMenu()">오프라인 데이터 저장</div>
         <div class="menu-item" onclick="toggleMenu()">다국어 설정 (EN / KO)</div>
         <div class="menu-item" onclick="toggleMenu()">여행사 문의하기</div>
       </div>
     </div>
-
   </div>
 
-  <!-- tab bar -->
+  <button class="fab-back" id="fab-back" onclick="goBack()" style="display:none">
+    <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+  </button>
+
   <div class="tabbar" id="tabbar">
     <button class="tab-btn" id="tab-tour" onclick="switchTab('tour')">
       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
@@ -499,7 +1560,11 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
       <svg viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
       <span class="tab-label">지도/AR</span>
     </button>
-    <button class="tab-btn" id="tab-leaderboard" onclick="switchTab('leaderboard');updateLB()">
+    <button class="tab-btn" id="tab-gallery" onclick="switchTab('gallery')">
+      <svg viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span class="tab-label">갤러리</span>
+    </button>
+    <button class="tab-btn" id="tab-leaderboard" onclick="switchTab('leaderboard')">
       <svg viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
       <span class="tab-label">랭킹</span>
     </button>
@@ -508,129 +1573,473 @@ body{font-family:'DM Sans',sans-serif;background:#000;display:flex;align-items:c
       <span class="tab-label">지갑</span>
     </button>
   </div>
-
 </div>
 
 <script>
 const spots=[
-  {id:1,type:'Audio',title:'Arlington Row',sub:'14세기의 양모 상점들',img:'https://picsum.photos/id/1015/800/600',transcript:'안녕하세요, 여행자님. 현재 보시는 이곳은 영국에서 가장 아름다운 오두막으로 불리는 알링턴 로우입니다. 1380년경 수도원의 양모 창고로 처음 지어졌으며, 17세기에는 직조공들의 숙소로 사용되었습니다. 지금 보이는 허니컬러의 석조 오두막들은 코츠월드 라임스톤으로 지어져, 오후 햇살에 황금빛으로 빛납니다.',mapX:25,mapY:22},
-  {id:2,type:'Audio',title:'Rack Isle',sub:'마을 중심의 생태 보호 구역',img:'https://picsum.photos/id/1038/800/600',transcript:'랙 아일입니다. 과거에는 양모를 세척하고 말리던 장소였지만, 지금은 아름다운 수생 생물들이 서식하는 생태 보호 구역입니다. 이 작은 섬을 감싸는 콜른 강(River Coln)의 물빛은 유난히 맑아, 철마다 다른 야생화가 피어납니다.',mapX:68,mapY:38},
-  {id:3,type:'Quest_Quiz',title:'건축 양식의 비밀',sub:'현장 관찰 퀴즈',pts:100,mapX:38,mapY:55,q:'방금 지나온 건물 문 위쪽에 새겨진 연도는?',opts:['A. 1380년','B. 1645년','C. 1820년'],ans:1,bg:'https://picsum.photos/id/1044/800/600'},
-  {id:4,type:'Quest_Action',title:'오래된 문양 복원하기',sub:'연타 액션 미션',pts:150,mapX:62,mapY:70,q:'석조 문양에 이끼가 끼어 있습니다. 버튼을 빠르게 15번 연타하여 이끼를 제거하세요!',bg:'https://picsum.photos/id/1060/800/600'},
-  {id:5,type:'Quest_Local',title:'Arlington Tea Room',sub:'로컬 제휴 이벤트',pts:200,mapX:28,mapY:80,q:'로컬 제휴 스폿입니다! 찻집 간판을 스캔하면 무료 쿠폰이 발급됩니다.',bg:'https://picsum.photos/id/1068/800/600'}
+  {id:1,type:'Audio',title:'Arlington Row',sub:'14세기의 양모 상점들',img:'https://picsum.photos/id/1015/800/600',
+   transcript:'현재 보시는 허니컬러의 석조 오두막들은 1380년경 수도원의 양모 창고로 지어졌습니다. 시각 분석 결과, 코츠월드 라임스톤의 질감이 뚜렷하게 관찰되며 급격한 지붕 경사는 당시의 독특한 건축 기술을 보여줍니다.',
+   qa:[{q:'지붕 타일은 어떻게 만들었나요?',a:'현지에서 채굴한 라임스톤 원석을 겨울철 서리에 노출시켜 자연스럽게 얇게 쪼개지는 방식을 활용해 제작했습니다.'},{q:'창문이 왜 이렇게 작나요?',a:'14세기 당시 유리가 매우 비싼 사치품이었으며, 혹독한 겨울 추위를 막기 위해 창문의 크기를 최소화했습니다.'},{q:'현재도 사람이 살고 있나요?',a:'네, 영국의 문화유산 보호단체인 내셔널 트러스트(National Trust)가 관리하며 실제 주민들이 거주하고 있습니다.'}],
+   lat:51.7709,lng:-1.8337,totalSecs:135},
+  {id:2,type:'Audio',title:'Rack Isle',sub:'마을 중심의 생태 보호 구역',img:'https://picsum.photos/id/1038/800/600',
+   transcript:'랙 아일입니다. 과거에는 양모를 세척하고 말리던 장소였지만, 화면 분석 결과 현재는 다양한 수생 식물과 백조가 서식하는 아름다운 생태 보호 구역으로 보존되고 있습니다.',
+   qa:[{q:'섬 이름이 왜 Rack Isle인가요?',a:"과거 직조공들이 물에 씻은 양모를 말리기 위해 설치했던 목재 건조대(Rack)에서 유래한 이름입니다."},{q:'어떤 동물들을 볼 수 있나요?',a:'계절에 따라 야생 오리, 백조, 물총새 등 다양한 조류와 수생태계 생물들을 관찰할 수 있습니다.'},{q:'물이 유난히 맑은 이유는?',a:'석회암 지대를 통과하며 자연 여과된 물이 콜른 강으로 흘러들어오기 때문에 맑고 투명한 수질을 유지합니다.'}],
+   lat:51.7715,lng:-1.8310,totalSecs:118},
+  {id:3,type:'Quest_Quiz',title:'건축 양식의 비밀',sub:'현장 관찰 퀴즈',pts:100,lat:51.7700,lng:-1.8330,q:'방금 지나온 건물 문 위쪽에 새겨진 연도는?',opts:['A. 1380년','B. 1645년','C. 1820년'],ans:1,bg:'https://picsum.photos/id/1044/800/600'},
+  {id:4,type:'Quest_Action',title:'오래된 문양 복원하기',sub:'연타 액션 미션',pts:150,lat:51.7695,lng:-1.8305,q:'석조 문양에 이끼가 끼어 있습니다. 버튼을 빠르게 15번 연타하여 이끼를 제거하세요!',bg:'https://picsum.photos/id/1060/800/600'},
+  {id:5,type:'Quest_Local',title:'Arlington Tea Room',sub:'로컬 제휴 이벤트',pts:200,lat:51.7690,lng:-1.8345,q:'로컬 제휴 스폿입니다! 찻집 간판을 스캔하면 무료 쿠폰이 발급됩니다.',bg:'https://picsum.photos/id/1068/800/600'}
 ];
 
-let myScore=0,timeLeft=45*60,currentSpot=null,tapCnt=0,scanTimer=null,audioInt=null,isPlaying=false,audioProgress=0;
+const artworkRooms=[
+  {room:'Room 2 — Early Italian Paintings',artworks:[
+    {id:'ng1',title:'The Arnolfini Portrait',artist:'Jan van Eyck',year:'1434',room:'Room 2',medium:'Oil on oak panel',img:'https://picsum.photos/id/1025/400/500',
+     analysis:{overview:'화면 분석 결과, 이 작품은 플랑드르 유화 기법의 정점을 보여줍니다. 거울에 반사된 화면 너머의 두 인물은 van Eyck의 경이로운 사실주의를 증명하며, 방 안 가득한 상징들은 중세 결혼 의식의 암호문 같은 역할을 합니다.',technique:'Van Eyck는 오일 글레이징(Oil Glazing) 기법을 겹쳐 도포하여 섬유와 모피의 질감을 극사실적으로 묘사했습니다. 샹들리에의 촛불 하나는 하나님의 임재를 상징합니다.',context:'이 그림은 이탈리아 상인 조반니 아르놀피니와 그의 아내를 그린 것으로, 당시로는 혁신적인 실내 초상화 형식입니다.',meta:{시대:'15세기 초기 플랑드르',기법:'오일 글레이징',크기:'82.2 × 60 cm'},
+     qa:[{q:'거울 속 두 인물은 누구인가요?',a:'거울에는 그림 속 부부 외에 두 명의 증인이 반사되어 있으며, 그 중 한 명은 화가 van Eyck 본인으로 추정됩니다.'},{q:'강아지는 무엇을 상징하나요?',a:'발 아래의 작은 강아지는 충실함과 부부간의 신의를 상징하는 중세 회화의 일반적인 상징물입니다.'},{q:'이 그림이 혁신적인 이유는?',a:'이전까지 종교화 위주였던 유럽 회화에서 처음으로 평범한 세속인을 주인공으로 한 실내 초상화라는 점에서 미술사적 혁신으로 평가됩니다.'}]}},
+    {id:'ng2',title:'Sunflowers',artist:'Vincent van Gogh',year:'1888',room:'Room 43',medium:'Oil on canvas',img:'https://picsum.photos/id/145/400/500',
+     analysis:{overview:'화면 분석 결과, van Gogh의 독특한 임파스토 기법이 선명하게 드러납니다. 두껍게 쌓인 물감 질감은 해바라기의 생동감을 3차원적으로 표현합니다.',technique:'임파스토(Impasto) 기법을 사용하여 물감을 두껍게 발라 빛과 그림자를 질감으로 표현했습니다.',context:'아를에서 고갱을 맞이하기 위해 그린 작품으로, van Gogh는 황색을 "사랑과 우정의 색"으로 표현했습니다.',meta:{시대:'후기 인상주의',기법:'임파스토',크기:'92.1 × 73 cm'},
+     qa:[{q:'해바라기가 11송이인 이유는?',a:'Van Gogh는 고갱의 방을 장식하기 위해 총 4점의 해바라기 시리즈를 그렸으며, 각각 다른 숫자의 꽃을 담았습니다.'},{q:'왜 이 노란색이 독특한가요?',a:'Van Gogh는 당시 새로 개발된 합성 황색 크롬 안료를 사용했는데, 이 안료는 시간이 지나며 점차 어두워지는 특성이 있습니다.'},{q:'원작이 여러 개인가요?',a:'네, van Gogh는 해바라기를 주제로 총 5점을 그렸으며, 런던 내셔널 갤러리 작품은 가장 유명한 버전입니다.'}]}}
+  ]},
+  {room:'Room 34 — 17th Century Dutch',artworks:[
+    {id:'ng3',title:'The Fighting Temeraire',artist:'J.M.W. Turner',year:'1839',room:'Room 34',medium:'Oil on canvas',img:'https://picsum.photos/id/155/400/500',
+     analysis:{overview:'시각 분석 결과, 터너의 빛 표현이 이 작품의 핵심입니다. 지는 해의 따뜻한 황금빛과 차가운 증기선의 연기가 대비를 이루며, 범선 시대의 종말과 산업혁명의 시작을 시적으로 묘사합니다.',technique:'터너는 물과 하늘의 경계를 의도적으로 흐릿하게 처리하는 "Atmospheric Perspective" 기법으로 시간의 흐름과 덧없음을 시각화했습니다.',context:'넬슨 제독의 트라팔가르 해전에서 활약했던 전함 테메레르가 해체를 위해 끌려가는 마지막 항해를 담은 작품입니다.',meta:{시대:'낭만주의',기법:'대기원근법',크기:'90.7 × 121.6 cm'},
+     qa:[{q:'증기선은 왜 작게 그렸나요?',a:'상대적으로 작고 검게 그려진 증기선은 새로운 산업 시대를 상징하며, 이미 지나가는 시대인 범선보다 덜 영광스럽게 표현했습니다.'},{q:'이 그림이 "영국인이 가장 사랑하는 그림"인가요?',a:"네, 2005년 BBC 여론조사에서 영국인이 가장 사랑하는 그림으로 선정되었습니다."},{q:'테메레르 호는 실제로 존재했나요?',a:'네, 98문 전열함으로 1805년 트라팔가르 해전에서 넬슨 제독의 기함 빅토리 호를 호위한 실제 역사적 함선입니다.'}]}}
+  ]}
+];
+
+let myScore=0,timeLeft=45*60,currentSpot=null,currentArtwork=null,tapCnt=0,isPlaying=false,audioProgress=0,leafletMap=null,mapInited=false;
 let viewStack=['home'];
 const lbOthers=[{name:'John D.',score:450},{name:'Emma W.',score:320},{name:'Carlos M.',score:200}];
-const titles={home:'All Tours',tour:'Tour List',map:'Map & AR','ar-scan':'AR Explore',quest:'Live Mission',player:'Audio Guide',leaderboard:'Leaderboard',rewards:'My Wallet'};
+const titles={home:'All Tours',tour:'Tour List',map:'Map & AR','ar-scan':'AR Explore',quest:'Live Mission',player:'Gemini AI Guide',gallery:'National Gallery',artwork:'AI Art Analysis','gallery-scan':'Artwork Scanner',leaderboard:'Leaderboard',rewards:'My Wallet','qr-scan':'QR Scan','ar-object':'AR Object'};
+let playStartTime=0,playStartProgress=0,playTotalSecs=135,playAnimFrame=null,timerInterval=null;
+let qrScanSpot=null,proximityTimers=[];
 
-function init(){
-  buildSpotList();
-  buildMapMarkers();
-  updateLB();
-  startTimer();
+function openArtNoteModal(id){
+  const allArtworks=artworkRooms.flatMap(r=>r.artworks);
+  const aw=allArtworks.find(a=>a.id===id);
+  if(!aw) return;
+  document.getElementById('an-img').src=aw.img;
+  document.getElementById('an-title').textContent=aw.title;
+  document.getElementById('an-artist').textContent=aw.artist+' · '+aw.year+' · '+aw.medium;
+  const now=new Date();
+  document.getElementById('an-saved-at').textContent=`${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()} 관람 기록`;
+  const chips=Object.entries(aw.analysis.meta).map(([k,v])=>`<div class="art-note-chip"><div class="art-note-chip-label">${k}</div><div class="art-note-chip-val">${v}</div></div>`).join('');
+  document.getElementById('an-chips').innerHTML=chips;
+  document.getElementById('an-overview').textContent=aw.analysis.overview;
+  document.getElementById('an-technique').textContent=aw.analysis.technique;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('art-note-modal').classList.add('show');
 }
+function closeArtNoteModal(){
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('art-note-modal').classList.remove('show');
+}
+
+function generateBarcodeNumber(){
+  return Array.from({length:3},()=>String(Math.floor(Math.random()*10000)).padStart(4,'0')).join(' ');
+}
+function drawBarcode(containerId){
+  const c=document.getElementById(containerId);c.innerHTML='';
+  const pattern=[3,1,2,1,3,2,1,1,3,1,2,3,1,2,1,3,1,2,2,1,3,1,1,2,3,1,2,1];
+  const heights=[64,48,64,48,56,64,48,64,56,48,64,48,64,56,48,64,48,64,56,48,64,48,64,56,48,64,48,56];
+  pattern.forEach((w,i)=>{
+    const bar=document.createElement('span');
+    bar.style.width=(w*2)+'px';bar.style.height=heights[i%heights.length]+'px';
+    if(i%2===0) bar.style.background='#111';else bar.style.background='transparent';
+    c.appendChild(bar);
+  });
+}
+function openBarcodeModal(type,title,from,emoji){
+  drawBarcode('bc-bars');
+  document.getElementById('bc-emoji').textContent=emoji||'🎟';
+  document.getElementById('bc-title').textContent=title;
+  document.getElementById('bc-from').textContent=from;
+  document.getElementById('bc-number').textContent=generateBarcodeNumber();
+  const today=new Date();
+  const dateStr=`${today.getFullYear()}년 ${today.getMonth()+1}월 ${today.getDate()}일`;
+  document.getElementById('bc-validity').textContent=`오늘 (${dateStr}) 만료`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('barcode-modal').classList.add('show');
+}
+function closeBarcodeModal(){
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('barcode-modal').classList.remove('show');
+}
+
+function init(){buildSpotList();buildGallery();updateLB();startTimer();}
 
 function buildSpotList(){
   const c=document.getElementById('spot-list');
   spots.forEach(s=>{
     const isQ=s.type.includes('Quest'),isL=s.type==='Quest_Local';
     const cls=isL?'local-card':isQ?'quest-card':'';
-    const badge=isL?'<span class="spot-badge local">Local Event</span>':isQ?'<span class="spot-badge quest">AR Quest</span>':'<span class="spot-badge audio">Audio</span>';
+    const badge=isL?'<span class="spot-badge local">Local Event</span>':isQ?'<span class="spot-badge quest">AR Quest</span>':'<span class="spot-badge audio">✨ AI Guide</span>';
     const pts=isQ?`<div class="spot-pts">+${s.pts} PTS</div>`:'';
     const click=isQ?`guideToQuest(${s.id})`:`openAudio(${s.id})`;
-    c.innerHTML+=`<div class="spot-card ${cls}" onclick="${click}">
-      <div class="spot-left">${badge}<div class="spot-title">${s.title}</div><div class="spot-sub">${s.sub}</div>${pts}</div>
-      <div class="spot-arrow"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></div>
-    </div>`;
+    c.innerHTML+=`<div class="spot-card ${cls}" onclick="${click}"><div class="spot-left">${badge}<div class="spot-title">${s.title}</div><div class="spot-sub">${s.sub}</div>${pts}</div><div class="spot-arrow"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></div></div>`;
   });
 }
 
-function buildMapMarkers(){
-  const c=document.getElementById('map-markers');
+function buildGallery(){
+  const c=document.getElementById('gallery-rooms');
+  artworkRooms.forEach(room=>{
+    c.innerHTML+=`<div class="gallery-room-title">${room.room}</div>`;
+    room.artworks.forEach(aw=>{
+      c.innerHTML+=`<div class="artwork-card" onclick="openArtwork('${aw.id}')">
+        <div class="artwork-thumb"><img src="${aw.img}" alt=""></div>
+        <div class="artwork-info">
+          <div class="artwork-badge">✨ AI Ready</div>
+          <div class="artwork-title">${aw.title}</div>
+          <div class="artwork-artist">${aw.artist}</div>
+          <div class="artwork-year">${aw.year} · ${aw.medium}</div>
+        </div>
+        <div class="artwork-arrow"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></div>
+      </div>`;
+    });
+  });
+}
+function openGallery(){viewStack=['home','gallery'];showView('gallery');document.getElementById('timer-badge').classList.add('show');}
+function openArtwork(id){
+  const allArtworks=artworkRooms.flatMap(r=>r.artworks);
+  currentArtwork=allArtworks.find(a=>a.id===id);
+  if(!currentArtwork) return;
+  document.getElementById('aw-img').src=currentArtwork.img;
+  document.getElementById('aw-title').textContent=currentArtwork.title;
+  document.getElementById('aw-artist').textContent=currentArtwork.artist+' · '+currentArtwork.year;
+  document.getElementById('aw-loading').style.display='flex';
+  document.getElementById('aw-result').style.display='none';
+  document.querySelectorAll('.loading-step').forEach(s=>{s.classList.remove('active','done');});
+  if(viewStack[viewStack.length-1]==='gallery-scan') viewStack.pop();
+  if(viewStack[viewStack.length-1]!=='artwork') viewStack.push('artwork');
+  showView('artwork');runArtworkAnalysis();
+}
+function runArtworkAnalysis(){
+  const steps=document.querySelectorAll('.loading-step');let i=0;
+  const stepInt=setInterval(()=>{
+    if(i>0){steps[i-1].classList.remove('active');steps[i-1].classList.add('done');}
+    if(i<steps.length){steps[i].classList.add('active');i++;}
+    else{clearInterval(stepInt);showArtworkResult();}
+  },500);
+}
+function showArtworkResult(){
+  document.getElementById('aw-loading').style.display='none';
+  document.getElementById('aw-result').style.display='flex';
+  const tabs=['해설','기법','맥락','AI 질문','관람 플로우'];
+  const tabsEl=document.getElementById('aw-tabs');
+  tabsEl.innerHTML=tabs.map((t,i)=>`<div class="analysis-pill ${i===0?'active-pill':''}" onclick="switchArtTab(${i})" id="atab-${i}">${t}</div>`).join('');
+  renderArtTab(0);
+}
+function switchArtTab(idx){
+  document.querySelectorAll('.analysis-pill').forEach((p,i)=>{p.classList.toggle('active-pill',i===idx)});
+  renderArtTab(idx);
+}
+function renderArtTab(idx){
+  const aw=currentArtwork;const a=aw.analysis;
+  const body=document.getElementById('aw-body');
+  if(idx===0){
+    const metaChips=Object.entries(a.meta).map(([k,v])=>`<div class="artwork-meta-chip"><div class="meta-chip-label">${k}</div><div class="meta-chip-val">${v}</div></div>`).join('');
+    body.innerHTML=`<div class="artwork-meta-row">${metaChips}</div>
+    <div class="insight-box"><div class="insight-lbl">✨ Gemini 시각 분석</div><p class="insight-txt">${a.overview}</p></div>
+    <button class="voice-narr-btn" onclick="startVoiceNarration('${aw.id}')">🔊 음성 해설 듣기</button>
+    <div style="height:8px"></div>
+    <button class="save-to-wallet-btn" onclick="saveArtworkToWallet('${aw.id}')">🎟 지갑에 저장 — 지갑(하단 탭)에서 확인</button>
+    <div class="wallet-saved-badge" id="saved-badge-${aw.id}">✅ 지갑에 저장되었습니다 — 하단 <strong>지갑 탭</strong>에서 확인하세요</div>`;
+  } else if(idx===1){
+    body.innerHTML=`<div class="insight-box"><div class="insight-lbl">🎨 기법 분석</div><p class="insight-txt">${a.technique}</p></div>`;
+  } else if(idx===2){
+    body.innerHTML=`<div class="insight-box"><div class="insight-lbl">📚 역사적 맥락</div><p class="insight-txt">${a.context}</p></div>`;
+  } else if(idx===3){
+    const qaHtml=a.qa.map((q,i)=>`<button class="deep-q-btn" onclick="showArtAnswer(${i})"><div class="deep-q-icon">✨</div><div>${q.q}</div></button>`).join('');
+    body.innerHTML=`<div class="deep-q-title">Gemini가 생성한 심화 질문</div><div class="deep-q-list">${qaHtml}</div><div id="art-answer-box" style="display:none" class="insight-box"><div class="insight-lbl">💡 AI 답변</div><p class="insight-txt" id="art-answer-txt"></p></div>`;
+  } else if(idx===4){
+    body.innerHTML=`<div class="visitor-flow"><div class="flow-title">맞춤형 관람 플로우</div><div class="flow-steps">
+      <div class="flow-step"><div class="flow-icon active-flow">📷</div><div class="flow-text"><div class="flow-text-title">작품 첫 인상 기록</div><div class="flow-text-sub">촬영 후 AI가 즉시 분석</div></div></div>
+      <div class="flow-step"><div class="flow-icon active-flow">🔍</div><div class="flow-text"><div class="flow-text-title">세부 요소 탐구</div><div class="flow-text-sub">기법·색채·구도 딥다이브</div></div></div>
+      <div class="flow-step"><div class="flow-icon active-flow">💬</div><div class="flow-text"><div class="flow-text-title">AI와 대화</div><div class="flow-text-sub">궁금한 점을 자유롭게 질문</div></div></div>
+      <div class="flow-step"><div class="flow-icon">⭐</div><div class="flow-text"><div class="flow-text-title">나만의 아트 노트 저장</div><div class="flow-text-sub">분석 결과를 지갑 탭에 보관</div></div></div>
+    </div></div>
+    <button class="save-to-wallet-btn" onclick="saveArtworkToWallet('${aw.id}')">🎟 관람 기록 지갑에 저장하기</button>
+    <div class="wallet-saved-badge" id="saved-badge-flow-${aw.id}">✅ 지갑에 저장되었습니다 — 하단 <strong>지갑 탭</strong>에서 확인하세요</div>`;
+  }
+}
+function showArtAnswer(idx){
+  const a=currentArtwork.analysis.qa[idx];
+  document.getElementById('art-answer-box').style.display='block';
+  document.getElementById('art-answer-txt').textContent=a.a;
+}
+function saveArtworkToWallet(id){
+  const aw=currentArtwork||artworkRooms.flatMap(r=>r.artworks).find(a=>a.id===id);
+  if(!aw) return;
+  document.querySelectorAll(`[id^="saved-badge"]`).forEach(b=>{if(b.id.includes(id)) b.classList.add('show');});
+  if(!document.querySelector(`[data-artwork-id="${id}"]`)){
+    document.getElementById('wallet-empty').style.display='none';
+    const wl=document.getElementById('wallet-list');
+    wl.innerHTML+=`<div class="coupon-card gallery-coupon" data-artwork-id="${id}"><div class="coupon-tag">Art Note</div><div class="coupon-from">National Gallery</div><div class="coupon-name">${aw.title}<br><span style="font-size:12px;font-weight:400;color:var(--txt2)">${aw.artist} · ${aw.year}</span></div><button class="coupon-btn" style="background:rgba(196,152,42,.2);border:1px solid var(--gallery2);color:var(--gallery2)" onclick="openArtNoteModal('${aw.id}')">아트 노트 열기</button></div>`;
+  }
+}
+function startVoiceNarration(id){
+  const aw=artworkRooms.flatMap(r=>r.artworks).find(a=>a.id===id);
+  if(!aw) return;
+  currentSpot={id:'art_'+id,type:'Audio',title:aw.title,img:aw.img,transcript:aw.analysis.overview+' '+aw.analysis.technique,qa:aw.analysis.qa,totalSecs:140};
+  document.getElementById('p-img').src=aw.img;
+  document.getElementById('p-tag').textContent='Gemini AI Art Guide';
+  document.getElementById('p-title').textContent=aw.title;
+  document.getElementById('gemini-init').style.display='none';
+  document.getElementById('gemini-loading').style.display='none';
+  document.getElementById('gemini-result').style.display='flex';
+  setQaContent(aw.analysis.overview+' '+aw.analysis.technique,aw.title,140);
+  renderQaButtons(aw.analysis.qa);
+  if(viewStack[viewStack.length-1]!=='player') viewStack.push('player');
+  showView('player');
+  setTimeout(()=>togglePlay(),300);
+}
+function openGalleryScan(){
+  if(viewStack[viewStack.length-1]!=='gallery-scan') viewStack.push('gallery-scan');
+  showView('gallery-scan');runGalleryScanAnim();
+}
+function runGalleryScanAnim(){
+  const status=document.getElementById('gscan-status'),panel=document.getElementById('gscan-panel');
+  panel.classList.remove('show');status.textContent='작품을 프레임 안에 맞춰주세요';
+  setTimeout(()=>{status.textContent='작품 인식 중...';},1500);
+  setTimeout(()=>{
+    status.textContent='✓ 작품 식별 완료!';
+    const randomAw=artworkRooms[0].artworks[Math.floor(Math.random()*artworkRooms[0].artworks.length)];
+    document.getElementById('gscan-title').textContent=randomAw.title;
+    document.getElementById('gscan-desc').textContent=`${randomAw.artist} · ${randomAw.year} — AI 해설 준비 완료`;
+    document._scannedArtworkId=randomAw.id;
+    panel.classList.add('show');
+  },3000);
+}
+function openScannedArtwork(){
+  const id=document._scannedArtworkId||'ng1';
+  openArtwork(id);
+}
+
+function initMap(){
+  if(mapInited) return;
+  mapInited=true;
+  const map=L.map('leaflet-map',{center:[51.7705,-1.8325],zoom:16,zoomControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    subdomains:'abc',maxZoom:19
+  }).addTo(map);
+  const userIcon=L.divIcon({className:'',html:'<div class="lf-user-pin"></div>',iconSize:[18,18],iconAnchor:[9,9]});
+  const userLatLng=[51.7703,-1.8328];
+  L.marker(userLatLng,{icon:userIcon}).addTo(map);
+  function haversine(lat1,lng1,lat2,lng2){
+    const R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLng=(lng2-lng1)*Math.PI/180;
+    const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  }
+  const NEAR_THRESHOLD=80;
   spots.forEach(s=>{
     const isQ=s.type.includes('Quest'),isL=s.type==='Quest_Local';
-    const cls=isL?'local-pin pulse-l':isQ?'quest-pin pulse-q':'audio-pin';
-    const lbl=isL?'☕':isQ?'Q':s.id;
-    const click=isQ?`startARScan(${s.id})`:`openAudio(${s.id})`;
-    c.innerHTML+=`<div class="map-marker" style="left:${s.mapX}%;top:${s.mapY}%" onclick="${click}">
-      <div class="marker-pin ${cls}">${lbl}</div>
-      <div class="marker-label">${s.title}</div>
-    </div>`;
+    const cls=isL?'lf-local-pin':isQ?'lf-quest-pin':'lf-audio-pin';
+    const dist=haversine(userLatLng[0],userLatLng[1],s.lat,s.lng);
+    const isNear=dist<=NEAR_THRESHOLD;
+    const nearCls=isNear?' near':'';
+    const iconSvg=isL
+      ?`<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9a5 5 0 01-10 0c0-2.76 2.24-5 5-5s5 2.24 5 5zm-5 13s-8-5.8-8-13a8 8 0 0116 0c0 7.2-8 13-8 13z"/></svg>`
+      :isQ
+      ?`<svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l2.09 6.26H21l-5.45 3.95 2.09 6.26L12 14.52l-5.64 3.95 2.09-6.26L3 8.26h6.91L12 2z"/></svg>`
+      :`<svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18V5l12-2v13M9 9l12-2"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+    const icon=L.divIcon({className:'',html:`<div class="${cls}${nearCls}">${iconSvg}</div>`,iconSize:[40,40],iconAnchor:[20,20]});
+    const marker=L.marker([s.lat,s.lng],{icon}).addTo(map);
+    const tagCls=isL?'local-tag':isQ?'quest-tag':'audio-tag';
+    const tagTxt=isL?'Local Spot':isQ?'AR Quest':'AI Guide';
+    const btnCls=isL?'local-btn':isQ?'quest-btn':'audio';
+    const btnTxt=isQ?'QR 스캔 & AR':'AI 해설 보기';
+    const fn=isQ?`triggerProximity(${s.id})`:`openAudio(${s.id})`;
+    const distTxt=isNear?`<span style="font-size:10px;color:${isL?'var(--local)':isQ?'var(--quest)':'var(--gold)'}">● ${Math.round(dist)}m 근처</span><br>`:'';
+    marker.bindPopup(
+      `<div class="lf-popup-inner"><div class="lf-popup-tag ${tagCls}">${tagTxt}</div><div class="lf-popup-title">${s.title}</div><div class="lf-popup-sub">${distTxt}${s.sub}</div><button class="lf-popup-btn ${btnCls}" onclick="${fn};document.querySelectorAll('.leaflet-popup-close-button').forEach(b=>b.click())">${btnTxt}</button></div>`,
+      {maxWidth:220,className:'lf-popup'}
+    );
   });
+  leafletMap=map;
+  setTimeout(()=>map.invalidateSize(),200);
+  setTimeout(()=>simulateProximity(3),2000);
+}
+
+function triggerProximity(spotId){
+  currentSpot=spots.find(s=>s.id===spotId);
+  simulateProximity(spotId);
+}
+function simulateProximity(spotId){
+  const spot=spots.find(s=>s.id===spotId);
+  if(!spot||!spot.type.includes('Quest')) return;
+  const isLocal=spot.type==='Quest_Local';
+  const card=document.getElementById('proximity-card');
+  const banner=document.getElementById('proximity-banner');
+  card.className='proximity-card '+(isLocal?'local-prox':'quest-prox');
+  document.getElementById('prox-icon').textContent=isLocal?'☕':'🎯';
+  document.getElementById('prox-dist').textContent=`${Math.floor(Math.random()*10)+5}m 이내`;
+  document.getElementById('prox-title').textContent=spot.title;
+  document.getElementById('prox-sub').textContent=isLocal?'로컬 제휴 스팟 — QR 스캔 필요':'AR 퀘스트 발견 — QR 스캔 필요';
+  banner.classList.add('show');
+  qrScanSpot=spot;
+  clearProximityTimers();
+  proximityTimers.push(setTimeout(()=>banner.classList.remove('show'),6000));
+}
+function clearProximityTimers(){
+  proximityTimers.forEach(clearTimeout);
+  proximityTimers=[];
+}
+
+function openQrScan(){
+  if(!qrScanSpot) qrScanSpot=spots.find(s=>s.type.includes('Quest'))||spots[2];
+  currentSpot=qrScanSpot;
+  const isLocal=currentSpot.type==='Quest_Local';
+  const typeEl=document.getElementById('qr-spot-type');
+  typeEl.textContent=isLocal?'Local Spot':'Quest Spot';
+  typeEl.className='qr-spot-type '+(isLocal?'local-type':'quest-type');
+  document.getElementById('qr-spot-name').textContent=currentSpot.title;
+  document.getElementById('qr-spot-sub').textContent=currentSpot.sub+' — QR 스캔 입장';
+  document.getElementById('qr-dist-val').textContent=(Math.floor(Math.random()*10)+3)+'m';
+  const simBtn=document.getElementById('qr-simulate-btn');
+  simBtn.className='qr-simulate-btn'+(isLocal?' local-qr':'');
+  document.getElementById('qr-sweep-line').classList.remove('active');
+  document.getElementById('qr-success-flash').classList.remove('show');
+  document.getElementById('qr-status-dot').style.background=isLocal?'var(--local)':'var(--quest)';
+  document.getElementById('qr-status-txt').textContent='QR 코드를 프레임 안에 맞추세요';
+  buildQrPattern(isLocal);
+  document.getElementById('proximity-banner').classList.remove('show');
+  if(viewStack[viewStack.length-1]!=='qr-scan') viewStack.push('qr-scan');
+  showView('qr-scan');
+  setTimeout(()=>{
+    document.getElementById('qr-sweep-line').classList.add('active');
+    document.getElementById('qr-status-txt').textContent='스캐닝 중...';
+  },400);
+}
+function buildQrPattern(isLocal){
+  const container=document.getElementById('qr-real-code');
+  container.innerHTML='';
+  const pattern=[1,1,1,1,1,1,1,0,1,0,1,1,0,0,0,0,0,1,0,0,1,1,1,0,1,1,1,0,1,0,1,0,0,1,0,1,1,1,0,1,0,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,0,0,0,0,0,1,0,1,1,0,1,1,1,1,1,1,1,0,1,0,1,0,0,0,0,0,0,0,0,0,1,0,1,1,0,1,1,0,1,1,0,1,1,0,1,0,0,1,0,0,1,1,0,0,1,0,1,1,0,1,1,0,0,1,0,1];
+  const accent=isLocal?'rgba(61,203,127,.7)':'rgba(232,82,58,.7)';
+  pattern.forEach((f,i)=>{
+    const cell=document.createElement('div');
+    cell.className='qr-px'+(f?' f':'');
+    if(f) cell.style.background=i<77&&(i%11<7)&&(Math.floor(i/11)<7)?accent:'rgba(255,255,255,.55)';
+    container.appendChild(cell);
+  });
+}
+function simulateQrScan(){
+  document.getElementById('qr-status-txt').textContent='QR 인식 완료! AR 로딩 중...';
+  document.getElementById('qr-status-dot').style.background='var(--local)';
+  document.getElementById('qr-status-dot').style.animation='none';
+  document.getElementById('qr-success-flash').classList.add('show');
+  document.getElementById('qr-sweep-line').classList.remove('active');
+  setTimeout(()=>{
+    document.getElementById('qr-success-flash').classList.remove('show');
+    openARObject();
+  },700);
+}
+
+function openARObject(){
+  if(!currentSpot) currentSpot=spots[2];
+  const isLocal=currentSpot.type==='Quest_Local';
+  document.querySelectorAll('.ar-gps-ring').forEach(r=>{
+    r.className='ar-gps-ring '+(isLocal?'local-ring':'quest-ring');
+  });
+  const badge=document.getElementById('ar-obj-badge');
+  badge.textContent=isLocal?'Local Event Unlocked':'Quest Detected';
+  badge.className='ar-obj-label-badge '+(isLocal?'local-badge':'quest-badge');
+  document.getElementById('ar-obj-label-name').textContent=currentSpot.title;
+  document.getElementById('ar-obj-label-dist').textContent='📍 GPS 반경 진입 확인';
+  const scanLine=document.getElementById('ar-obj-scan');
+  scanLine.className='ar-obj-scan'+(isLocal?' local-scan':'');
+  document.getElementById('ar-obj-card-icon').className='ar-obj-card-icon '+(isLocal?'local-icon':'quest-icon');
+  document.getElementById('ar-obj-card-icon').textContent=isLocal?'☕':'🎯';
+  document.getElementById('ar-obj-card-type').textContent=isLocal?'AR Local Event Unlocked':'AR Quest Unlocked';
+  document.getElementById('ar-obj-card-type').className='ar-obj-card-type '+(isLocal?'local-type':'quest-type');
+  document.getElementById('ar-obj-card-title').textContent=currentSpot.title;
+  document.getElementById('ar-obj-card-desc').textContent=isLocal
+    ?`GPS 반경 진입 확인 — 로컬 제휴 AR 이벤트가 출현했습니다. QR 쿠폰을 발급받고 +${currentSpot.pts} PTS를 획득하세요!`
+    :`GPS 반경 진입 확인 — AR 퀘스트 오브젝트가 출현했습니다. 미션을 수행하고 +${currentSpot.pts} PTS를 획득하세요!`;
+  const cta=document.getElementById('ar-obj-cta');
+  cta.className='ar-obj-cta '+(isLocal?'local-cta':'quest-cta');
+  cta.textContent=isLocal?'☕ 쿠폰 발급받기':'⚡ 미션 시작하기';
+  document.getElementById('ar-gem-svg').style.display=isLocal?'none':'block';
+  buildARParticles(isLocal);
+  document.getElementById('ar-cam-img').src=currentSpot.bg||'https://picsum.photos/id/1044/400/820';
+  if(viewStack[viewStack.length-1]!=='ar-object') viewStack.push('ar-object');
+  showView('ar-object');
+  const obj=document.getElementById('ar-object-stage');
+  obj.style.opacity='0';obj.style.transform='translate(-50%,-50%) scale(0.3)';
+  obj.style.transition='opacity .5s cubic-bezier(.34,1.56,.64,1), transform .5s cubic-bezier(.34,1.56,.64,1)';
+  setTimeout(()=>{obj.style.opacity='1';obj.style.transform='translate(-50%,-50%) scale(1)';},100);
+  const lbl=document.getElementById('ar-obj-label');
+  lbl.style.opacity='0';lbl.style.transform='translateX(-50%) translateY(-10px)';
+  lbl.style.transition='opacity .4s ease .3s, transform .4s ease .3s';
+  setTimeout(()=>{lbl.style.opacity='1';lbl.style.transform='translateX(-50%) translateY(0)';},100);
+}
+function buildARParticles(isLocal){
+  const container=document.getElementById('ar-particles');
+  container.innerHTML='';
+  const color=isLocal?'var(--local)':'var(--quest)';
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div');
+    p.className='ar-particle';
+    const size=Math.random()*4+2;
+    const startX=30+Math.random()*330;
+    const startY=100+Math.random()*400;
+    const dx=(Math.random()-0.5)*160;
+    const dy=-(Math.random()*120+40);
+    p.style.cssText=`left:${startX}px;top:${startY}px;width:${size}px;height:${size}px;background:${color};--px:${dx}px;--py:${dy}px;animation-delay:${Math.random()*2}s;animation-duration:${2+Math.random()*1.5}s;opacity:0.7;`;
+    container.appendChild(p);
+  }
+}
+function startQuestFromAR(){
+  if(viewStack[viewStack.length-1]!=='quest') viewStack.push('quest');
+  showView('quest');
+  loadQuest(currentSpot);
 }
 
 function showView(id){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+id).classList.add('active');
   document.getElementById('hdr-title').textContent=titles[id]||id;
-  const root=['home','tour','map','leaderboard','rewards'];
-  document.getElementById('icon-menu').style.display=root.includes(id)?'':'none';
-  document.getElementById('icon-back').style.display=root.includes(id)?'none':'';
+  const root=['home','tour','map','gallery','leaderboard','rewards'];
+  document.getElementById('fab-back').style.display=root.includes(id)?'none':'flex';
   const tb=document.getElementById('tabbar');
   tb.className=id==='home'?'tabbar':'tabbar show';
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   const tab=document.getElementById('tab-'+id);
   if(tab) tab.classList.add('active');
+  if(id==='map'){initMap();setTimeout(()=>{if(leafletMap)leafletMap.invalidateSize();},100);}
+  if(id==='leaderboard') updateLB();
 }
-
-function switchTab(id){
-  viewStack=['home',id];
-  showView(id);
-  if(id!=='home') document.getElementById('timer-badge').classList.add('show');
-}
-
-function selectTour(){
-  viewStack=['home','tour'];
-  showView('tour');
-  document.getElementById('timer-badge').classList.add('show');
-}
-
-function hdrLeft(){
-  if(document.getElementById('icon-back').style.display==='none'){toggleMenu();}
-  else{goBack();}
-}
-
+function switchTab(id){viewStack=['home',id];showView(id);if(id!=='home') document.getElementById('timer-badge').classList.add('show');}
+function selectTour(){viewStack=['home','tour'];showView('tour');document.getElementById('timer-badge').classList.add('show');}
 function goBack(){
+  if(isPlaying) togglePlay();
   if(viewStack.length>1) viewStack.pop();
-  showView(viewStack[viewStack.length-1]);
+  const prev=viewStack[viewStack.length-1];
+  showView(prev);
 }
-
-function toggleMenu(){document.getElementById('side-menu').classList.toggle('open')}
+function toggleMenu(){document.getElementById('side-menu').classList.toggle('open');}
 
 function guideToQuest(id){
   currentSpot=spots.find(s=>s.id===id);
   switchTab('map');
-  const g=document.getElementById('map-guide');
-  const gt=document.getElementById('guide-text');
+  const g=document.getElementById('map-guide'),gt=document.getElementById('guide-text');
   gt.innerHTML=`<strong>'${currentSpot.title}'</strong> 위치로 이동 후 AR 탐색을 실행하세요`;
-  g.classList.add('show');
-  setTimeout(()=>g.classList.remove('show'),3500);
+  g.classList.add('show');setTimeout(()=>g.classList.remove('show'),3500);
+  setTimeout(()=>simulateProximity(id),1500);
 }
-
 function goToScan(){
   if(!currentSpot) currentSpot=spots[4];
-  viewStack.push('ar-scan');
-  showView('ar-scan');
-  runScan();
+  if(viewStack[viewStack.length-1]!=='ar-scan') viewStack.push('ar-scan');
+  showView('ar-scan');runScan();
 }
-
 function startARScan(id){
   currentSpot=spots.find(s=>s.id===id);
-  viewStack.push('ar-scan');
-  showView('ar-scan');
-  runScan();
+  if(viewStack[viewStack.length-1]!=='ar-scan') viewStack.push('ar-scan');
+  showView('ar-scan');runScan();
 }
-
 function runScan(){
-  const panel=document.getElementById('ar-panel');
-  const center=document.getElementById('ar-center');
-  const status=document.getElementById('ar-status');
-  panel.classList.remove('show');
-  center.style.display='flex';
-  const s=currentSpot;
-  const isL=s.type==='Quest_Local';
+  const panel=document.getElementById('ar-panel'),center=document.getElementById('ar-center'),status=document.getElementById('ar-status');
+  panel.classList.remove('show');center.style.display='flex';
+  const s=currentSpot,isL=s.type==='Quest_Local';
   status.style.color=isL?'var(--local)':'var(--quest)';
   status.textContent='GPS 기반 주변 환경 탐색 중...';
   setTimeout(()=>{status.textContent='신호 포착됨 — 분석 중...';},1000);
@@ -643,125 +2052,75 @@ function runScan(){
     document.getElementById('ar-card-title').textContent=s.title+' 도착!';
     document.getElementById('ar-desc').textContent=isL?'여행사 제휴 히든 스폿입니다. 간판을 스캔하면 무료 쿠폰이 발급됩니다.':'가이드가 숨겨둔 퀘스트 스폿입니다. 미션을 수행하고 점수를 획득하세요.';
     const cta=document.getElementById('ar-cta');
-    cta.style.background=isL?'var(--local)':'var(--quest)';
-    cta.style.color=isL?'#000':'#fff';
+    cta.style.background=isL?'var(--local)':'var(--quest)';cta.style.color=isL?'#000':'#fff';
     panel.classList.add('show');
   },2500);
 }
-
 function startQuest(){
-  const s=currentSpot;
-  viewStack.push('quest');
-  showView('quest');
-  loadQuest(s);
+  if(viewStack[viewStack.length-1]!=='quest') viewStack.push('quest');
+  showView('quest');loadQuest(currentSpot);
 }
-
 function loadQuest(s){
   document.getElementById('quest-bg').style.backgroundImage=`url(${s.bg})`;
-  const isL=s.type==='Quest_Local';
-  const col=isL?'var(--local)':'var(--quest)';
-  const colDim=isL?'var(--local-dim)':'var(--quest-dim)';
+  const isL=s.type==='Quest_Local',col=isL?'var(--local)':'var(--quest)',colDim=isL?'var(--local-dim)':'var(--quest-dim)';
   const badge=document.getElementById('q-badge');
   badge.textContent=isL?'Local Event':'Live Mission';
-  badge.style.background=colDim;
-  badge.style.borderColor=col;
-  badge.style.color=col;
+  badge.style.background=colDim;badge.style.borderColor=col;badge.style.color=col;
   document.getElementById('q-pts').textContent=`+${s.pts} PTS`;
   const inner=document.getElementById('quest-inner');
-
   if(s.type==='Quest_Quiz'){
-    inner.innerHTML=`<div class="quest-card">
-      <div class="quest-q">${s.q}</div>
-      <div class="quiz-opts">${s.opts.map((o,i)=>`<button class="quiz-opt" onclick="checkQuiz(${i},${s.ans},${s.pts})">${o}</button>`).join('')}</div>
-    </div>`;
+    inner.innerHTML=`<div class="quest-card"><div class="quest-q">${s.q}</div><div class="quiz-opts">${s.opts.map((o,i)=>`<button class="quiz-opt" onclick="checkQuiz(${i},${s.ans},${s.pts})">${o}</button>`).join('')}</div></div>`;
   } else if(s.type==='Quest_Action'){
     tapCnt=0;
-    inner.innerHTML=`<div class="quest-card">
-      <div class="quest-q">${s.q}</div>
-      <div class="tap-ring"><button class="tap-btn" id="tap-btn" onclick="doTap(${s.pts})">🖐</button></div>
-      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--txt2);text-align:center;margin-bottom:8px" id="tap-count">0 / 15</div>
-      <div class="tap-bar-wrap"><div class="tap-bar" id="tap-bar"></div></div>
-    </div>`;
+    inner.innerHTML=`<div class="quest-card"><div class="quest-q">${s.q}</div><div class="tap-ring"><button class="tap-btn" id="tap-btn" onclick="doTap(${s.pts})">🖐</button></div><div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--txt2);text-align:center;margin-bottom:8px" id="tap-count">0 / 15</div><div class="tap-bar-wrap"><div class="tap-bar" id="tap-bar"></div></div></div>`;
   } else if(s.type==='Quest_Local'){
-    inner.innerHTML=`<div class="quest-card">
-      <div class="quest-q">${s.q}</div>
-      <div class="scan-frame"><div class="scan-line" id="scan-line"></div><div class="scan-hint" id="scan-hint">카메라 영역을 간판에 맞추세요</div></div>
-      <button class="scan-cta" onclick="runLocalScan(${s.pts})" id="scan-btn">
-        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
-        간판 인식하기
-      </button>
-    </div>`;
+    inner.innerHTML=`<div class="quest-card"><div class="quest-q">${s.q}</div><div class="scan-frame"><div class="scan-line" id="scan-line"></div><div class="scan-hint" id="scan-hint">카메라 영역을 간판에 맞추세요</div></div><button class="scan-cta" onclick="runLocalScan(${s.pts})" id="scan-btn"><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>간판 인식하기</button></div>`;
   }
 }
-
 function checkQuiz(sel,ans,pts){
   const opts=document.querySelectorAll('.quiz-opt');
   opts.forEach(o=>o.style.pointerEvents='none');
   if(sel===ans){opts[sel].classList.add('correct');setTimeout(()=>questSuccess(pts,false),600);}
   else{opts[sel].classList.add('wrong');setTimeout(()=>{opts[sel].classList.remove('wrong');opts.forEach(o=>o.style.pointerEvents='');showModal('오답입니다','주변 건축물을 다시 관찰해보세요!','err');},300);}
 }
-
 function doTap(pts){
-  tapCnt++;
-  const btn=document.getElementById('tap-btn');
+  tapCnt++;const btn=document.getElementById('tap-btn');
   btn.style.transform='scale(0.92)';setTimeout(()=>btn.style.transform='',80);
   document.getElementById('tap-count').textContent=`${tapCnt} / 15`;
   document.getElementById('tap-bar').style.width=`${(tapCnt/15)*100}%`;
   if(tapCnt>=15) questSuccess(pts,false);
 }
-
 function runLocalScan(pts){
   document.getElementById('scan-btn').style.display='none';
-  const line=document.getElementById('scan-line');
-  const hint=document.getElementById('scan-hint');
-  hint.textContent='AI Vision 인식 중...';
-  line.style.display='block';
+  const line=document.getElementById('scan-line'),hint=document.getElementById('scan-hint');
+  hint.textContent='AI Vision 인식 중...';line.style.display='block';
   setTimeout(()=>{line.style.display='none';questSuccess(pts,true);},2200);
 }
-
 function questSuccess(pts,isLocal){
   myScore+=pts;
   const inner=document.getElementById('quest-inner');
-  const localPill=isLocal?`<div class="local-reward-pill">🎉 Arlington Tea Room — 갓 구운 스콘 1개 무료 쿠폰 발급 완료!</div>`:'';
-  inner.innerHTML=`<div class="quest-card"><div class="success-card">
-    <div class="success-icon">✨</div>
-    <div class="success-label" style="color:${isLocal?'var(--local)':'var(--quest)'}">Mission Cleared!</div>
-    <div class="success-pts">+${pts} PTS</div>
-    ${localPill}
-    <div class="success-btns">
-      <button class="s-btn" onclick="switchTab('rewards')">지갑 확인</button>
-      <button class="s-btn gold" onclick="switchTab('leaderboard');updateLB()">랭킹 확인</button>
-    </div>
-  </div></div>`;
-  if(isLocal) addCoupon(false);
-  checkRank1(pts);
+  inner.style.transition='opacity 0.3s';inner.style.opacity='0';
+  setTimeout(()=>{
+    const localPill=isLocal?`<div class="local-reward-pill">🎉 Arlington Tea Room — 갓 구운 스콘 1개 무료 쿠폰 발급 완료!</div>`:'';
+    inner.innerHTML=`<div class="quest-card"><div class="success-card"><div class="success-icon">✨</div><div class="success-label" style="color:${isLocal?'var(--local)':'var(--quest)'}">Mission Cleared!</div><div class="success-pts">+${pts} PTS</div>${localPill}<div class="success-btns"><button class="s-btn" onclick="switchTab('rewards')">지갑 확인</button><button class="s-btn gold" onclick="switchTab('leaderboard')">랭킹 확인</button></div></div></div>`;
+    inner.style.opacity='1';
+    if(isLocal) addCoupon(false);
+    checkRank1();
+  },300);
 }
-
 function addCoupon(isGold){
   document.getElementById('wallet-empty').style.display='none';
   const wl=document.getElementById('wallet-list');
   if(isGold){
-    wl.innerHTML+=`<div class="coupon-card gold-coupon">
-      <div class="coupon-tag">1st Place Prize</div>
-      <div class="coupon-from">The Swan Hotel</div>
-      <div class="coupon-name">프리미엄 애프터눈 티 2인권</div>
-      <button class="coupon-btn" style="background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold)">바코드 열기</button>
-    </div>`;
+    wl.innerHTML+=`<div class="coupon-card gold-coupon"><div class="coupon-tag">1st Place Prize</div><div class="coupon-from">The Swan Hotel</div><div class="coupon-name">프리미엄 애프터눈 티 2인권</div><button class="coupon-btn" style="background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold)" onclick="openBarcodeModal('gold','프리미엄 애프터눈 티 2인권','The Swan Hotel','🏆')">바코드 열기</button></div>`;
   } else {
-    wl.innerHTML+=`<div class="coupon-card local-coupon">
-      <div class="coupon-tag">Local Event</div>
-      <div class="coupon-from">Arlington Tea Room</div>
-      <div class="coupon-name">갓 구운 스콘 1개 무료 제공</div>
-      <button class="coupon-btn">바코드 열기</button>
-    </div>`;
+    wl.innerHTML+=`<div class="coupon-card local-coupon"><div class="coupon-tag">Local Event</div><div class="coupon-from">Arlington Tea Room</div><div class="coupon-name">갓 구운 스콘 1개 무료 제공</div><button class="coupon-btn" onclick="openBarcodeModal('local','갓 구운 스콘 1개 무료','Arlington Tea Room','☕')">바코드 열기</button></div>`;
   }
 }
-
 function checkRank1(){
   const all=[...lbOthers,{name:'You',score:myScore}].sort((a,b)=>b.score-a.score);
   if(all[0].name==='You'&&!document.querySelector('.gold-coupon')) addCoupon(true);
 }
-
 function updateLB(){
   const all=[...lbOthers,{name:'Me',score:myScore}].sort((a,b)=>b.score-a.score);
   const rank=all.findIndex(u=>u.name==='Me')+1;
@@ -770,74 +2129,111 @@ function updateLB(){
   const medals=['🥇','🥈','🥉'];
   document.getElementById('lb-list').innerHTML=all.map((u,i)=>{
     const isMe=u.name==='Me';
-    return `<div class="lb-row ${isMe?'me':''} ${i===0?'gold-rank':''}">
-      <div class="lb-medal">${medals[i]||i+1}</div>
-      <div class="lb-name">${isMe?'나 (Me)':u.name}</div>
-      <div class="lb-score">${u.score}</div>
-    </div>`;
+    return `<div class="lb-row ${isMe?'me':''} ${i===0?'gold-rank':''}"><div class="lb-medal">${medals[i]||i+1}</div><div class="lb-name">${isMe?'나 (Me)':u.name}</div><div class="lb-score">${u.score}</div></div>`;
   }).join('');
 }
 
 function openAudio(id){
-  const s=spots.find(x=>x.id===id);
-  document.getElementById('p-img').src=s.img;
-  document.getElementById('p-tag').textContent=s.sub;
-  document.getElementById('p-title').textContent=s.title;
-  document.getElementById('p-transcript').textContent=s.transcript;
-  audioProgress=0;
+  currentSpot=spots.find(x=>x.id===id);
+  document.getElementById('p-img').src=currentSpot.img;
+  document.getElementById('p-tag').textContent='Gemini AI Guide';
+  document.getElementById('p-title').textContent=currentSpot.title;
+  document.getElementById('gemini-init').style.display='flex';
+  document.getElementById('gemini-loading').style.display='none';
+  document.getElementById('gemini-result').style.display='none';
+  document.getElementById('camera-flash').style.opacity='0';
+  document.getElementById('camera-scan-line').style.display='none';
+  if(isPlaying) togglePlay();
+  if(viewStack[viewStack.length-1]!=='player') viewStack.push('player');
+  showView('player');
+}
+function runGeminiAnalysis(){
+  const flash=document.getElementById('camera-flash');
+  flash.style.opacity='1';
+  setTimeout(()=>{
+    flash.style.opacity='0';
+    document.getElementById('gemini-init').style.display='none';
+    document.getElementById('gemini-loading').style.display='flex';
+    const scanLine=document.getElementById('camera-scan-line');
+    scanLine.style.display='block';
+    let pos=0,dir=1;
+    const si=setInterval(()=>{pos+=dir*3;if(pos>100){pos=100;dir=-1;}if(pos<0){pos=0;dir=1;}scanLine.style.top=pos+'%';},30);
+    setTimeout(()=>{
+      clearInterval(si);scanLine.style.display='none';
+      document.getElementById('gemini-loading').style.display='none';
+      document.getElementById('gemini-result').style.display='flex';
+      const secs=currentSpot.totalSecs||135;
+      setQaContent(currentSpot.transcript,currentSpot.title,secs);
+      renderQaButtons(currentSpot.qa);
+      togglePlay();
+    },2500);
+  },150);
+}
+function setQaContent(text,title,totalSecs){
+  document.getElementById('p-transcript').textContent=text;
+  document.getElementById('p-now-title').textContent=title||'AI 해설 재생 중';
+  playTotalSecs=totalSecs||135;audioProgress=0;
   document.getElementById('prog-fill').style.width='0%';
   document.getElementById('prog-dot').style.left='0%';
   document.getElementById('p-curr').textContent='00:00';
-  if(isPlaying){clearInterval(audioInt);isPlaying=false;document.getElementById('p-play-icon').style.display='';document.getElementById('p-pause-icon').style.display='none';document.getElementById('p-play-btn').classList.remove('playing');}
-  viewStack.push('player');
-  showView('player');
+  const m=Math.floor(playTotalSecs/60),s=playTotalSecs%60;
+  document.getElementById('p-total').textContent=`0${m}:${s<10?'0'+s:s}`;
+  if(isPlaying) togglePlay();
 }
-
+function renderQaButtons(qaArray){
+  const c=document.getElementById('p-qa-list');
+  c.innerHTML=qaArray.map((q,i)=>`<button class="qa-btn" onclick="playQa(${i})"><div class="qa-icon">✨</div><div>${q.q}</div></button>`).join('');
+}
+function playQa(idx){const qa=currentSpot.qa[idx];setQaContent(qa.a,qa.q,60);togglePlay();}
+function rewindAudio(){const step=(15/playTotalSecs)*100;audioProgress=Math.max(0,audioProgress-step);if(isPlaying){playStartProgress=audioProgress;playStartTime=performance.now();}updateProgressUI();}
+function forwardAudio(){const step=(15/playTotalSecs)*100;audioProgress=Math.min(100,audioProgress+step);if(isPlaying){playStartProgress=audioProgress;playStartTime=performance.now();}updateProgressUI();}
+function seekAudio(e){const track=document.getElementById('prog-track');const rect=track.getBoundingClientRect();audioProgress=Math.max(0,Math.min(100,((e.clientX-rect.left)/rect.width)*100));if(isPlaying){playStartProgress=audioProgress;playStartTime=performance.now();}updateProgressUI();}
+function updateProgressUI(){
+  const pct=audioProgress;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-dot').style.left=pct+'%';
+  const sec=Math.round((pct/100)*playTotalSecs);
+  const m=Math.floor(sec/60),s=sec%60;
+  document.getElementById('p-curr').textContent=`0${m}:${s<10?'0'+s:s}`;
+}
+function animateAudio(time){
+  if(!isPlaying) return;
+  const elapsed=(time-playStartTime)/1000;
+  const pctElapsed=(elapsed/playTotalSecs)*100;
+  audioProgress=Math.min(100,playStartProgress+pctElapsed);
+  updateProgressUI();
+  if(audioProgress>=100){
+    isPlaying=false;
+    document.getElementById('p-play-icon').style.display='';document.getElementById('p-pause-icon').style.display='none';
+    document.getElementById('p-play-btn').classList.remove('playing');audioProgress=100;updateProgressUI();
+  } else {playAnimFrame=requestAnimationFrame(animateAudio);}
+}
 function togglePlay(){
   isPlaying=!isPlaying;
   document.getElementById('p-play-icon').style.display=isPlaying?'none':'';
   document.getElementById('p-pause-icon').style.display=isPlaying?'':'none';
   const btn=document.getElementById('p-play-btn');
-  if(isPlaying){
-    btn.classList.add('playing');
-    audioInt=setInterval(()=>{
-      audioProgress=Math.min(100,audioProgress+.5);
-      const pct=audioProgress;
-      document.getElementById('prog-fill').style.width=pct+'%';
-      document.getElementById('prog-dot').style.left=pct+'%';
-      const sec=Math.round(pct*1.35);
-      document.getElementById('p-curr').textContent=`0${Math.floor(sec/60)}:${sec%60<10?'0'+sec%60:sec%60}`;
-      if(audioProgress>=100){clearInterval(audioInt);isPlaying=false;document.getElementById('p-play-icon').style.display='';document.getElementById('p-pause-icon').style.display='none';btn.classList.remove('playing');}
-    },200);
-  } else {
-    btn.classList.remove('playing');
-    clearInterval(audioInt);
-  }
+  if(isPlaying){btn.classList.add('playing');playStartTime=performance.now();playStartProgress=audioProgress;playAnimFrame=requestAnimationFrame(animateAudio);}
+  else{btn.classList.remove('playing');if(playAnimFrame) cancelAnimationFrame(playAnimFrame);}
 }
 
 function startTimer(){
-  setInterval(()=>{
-    if(timeLeft>0){
-      timeLeft--;
-      const m=Math.floor(timeLeft/60),s=timeLeft%60;
-      document.getElementById('timer-text').textContent=`${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
-    }
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    if(timeLeft>0){timeLeft--;const m=Math.floor(timeLeft/60),s=timeLeft%60;document.getElementById('timer-text').textContent=`${m<10?'0'+m:m}:${s<10?'0'+s:s}`;}
+    else{clearInterval(timerInterval);document.getElementById('timer-text').textContent='00:00';}
   },1000);
 }
-
 function showModal(title,msg,type){
   document.getElementById('modal-icon').textContent=type==='err'?'⚠':'✓';
   document.getElementById('modal-icon').className='modal-icon '+(type==='err'?'err':'ok');
-  document.getElementById('modal-title').textContent=title;
-  document.getElementById('modal-msg').textContent=msg;
-  document.getElementById('overlay').className='overlay show';
-  document.getElementById('modal').className='modal show';
+  document.getElementById('modal-title').textContent=title;document.getElementById('modal-msg').textContent=msg;
+  document.getElementById('overlay').classList.add('show');document.getElementById('modal').classList.add('show');
 }
 function closeModal(){
-  document.getElementById('overlay').className='overlay';
-  document.getElementById('modal').className='modal';
+  document.getElementById('overlay').classList.remove('show');document.getElementById('modal').classList.remove('show');
+  document.getElementById('barcode-modal').classList.remove('show');document.getElementById('art-note-modal').classList.remove('show');
 }
-
 init();
 </script>
 </body>
